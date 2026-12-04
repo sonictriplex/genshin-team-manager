@@ -36,7 +36,7 @@ In der App ist das Feld **„Server“** schon mit `https://genshin-manager.medi
 - **Stat-Namen:** Verteidigung heißt überall „VTD“ (also „VTD%“ und „VTD (Fix)“). Ältere Builds mit „DEF“ werden automatisch umgestellt.
 - **Deine Daten sind nur deine:** Jedes Konto sieht nur die eigenen Teams und Builds.
 
-**Im Browser** findest du Alle Teams, Meine Figuren, Neues Team, Exportieren, Importieren, Logout, Passwort ändern, Konto löschen und Über im Benutzermenü oben rechts (für Administratoren zusätzlich „Stammdaten aktualisieren“ nach „Importieren“):
+**Im Browser** findest du Alle Teams, Neues Team, Meine Figuren, Exportieren, Importieren, Logout, Passwort ändern, Konto löschen und Über im Benutzermenü oben rechts (für Administratoren zusätzlich „Stammdaten aktualisieren“ nach „Importieren“):
 
 <p align="center">
   <img src="docs/screenshots/web/menu.jpg" alt="Benutzermenü im Browser" width="560">
