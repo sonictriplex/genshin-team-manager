@@ -2,6 +2,15 @@
 
 Die Android-App wird nicht als fertige APK verteilt, sondern bei Bedarf selbst gebaut (siehe [android/README.md](android/README.md)); die Web-Version läuft per `deploy/deploy.sh` auf dem Server, der Desktop direkt aus dem Repo. Dieser Verlauf fasst die wichtigsten Änderungen zusammen. Mit 1.6.0 und wieder ab 1.9.1 haben Web, Android und Desktop dieselbe Versionsnummer (dazwischen liefen sie getrennt; der „Über“-Dialog war bereits in den ersten 1.6.0-Ständen enthalten und ist hier unter 1.6.1 beschrieben); frühere Web-Versionen (1.0.0–1.4.0) sind rückwirkend aus dem Git-Verlauf vergeben.
 
+## Web 1.10.0 (04.12.2026)
+- Neue Seite „Meine Figuren“ im Benutzermenü (unter „Alle Teams“): zeigt alle Figuren mit gespeichertem Build, auch solche, die in keinem Team stehen. Jede Karte zeigt Icon (Rahmen nach Seltenheit, Hintergrund nach Element), Level, Sternbild, Waffe mit Veredelung, Talente und die Teams der Figur. Suche, Elementfilter und Sortierung (Name, Level, Sternbild, Seltenheit) sind dabei. Die Daten kommen aus dem bestehenden `transfer.php`, am Server ändert sich nichts
+
+## Android 1.10.0 (04.12.2026)
+- Nur die Versionsnummer (versionCode 24)
+
+## Desktop 1.10.0 (04.12.2026)
+- Nur die Versionsnummer
+
 ## 1.9.1 (14.11.2026)
 Ab dieser Version tragen Web, Android und Desktop wieder dieselbe Versionsnummer.
 - Die Teil-Auswahl der Artefakt-Slots zeigt zu jedem Teil sein Icon (Blume, Feder, Sanduhr, Kelch, Krone). Die Bilder liegen unter `shared/assets/images/artifacts/` (96 × 96 px, Quelle: Enka-UI-Bilder) und heißen wie der Teilname nach der üblichen Namensregel (z. B. `blume_eines_abenteurers.png`). Fehlt ein Bild, bleibt der Platz leer

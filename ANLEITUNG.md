@@ -36,7 +36,7 @@ In der App ist das Feld **„Server“** schon mit `https://genshin-manager.medi
 - **Stat-Namen:** Verteidigung heißt überall „VTD“ (also „VTD%“ und „VTD (Fix)“). Ältere Builds mit „DEF“ werden automatisch umgestellt.
 - **Deine Daten sind nur deine:** Jedes Konto sieht nur die eigenen Teams und Builds.
 
-**Im Browser** findest du Alle Teams, Neues Team, Exportieren, Importieren, Logout, Passwort ändern, Konto löschen und Über im Benutzermenü oben rechts (für Administratoren zusätzlich „Stammdaten aktualisieren“ nach „Importieren“):
+**Im Browser** findest du Alle Teams, Meine Figuren, Neues Team, Exportieren, Importieren, Logout, Passwort ändern, Konto löschen und Über im Benutzermenü oben rechts (für Administratoren zusätzlich „Stammdaten aktualisieren“ nach „Importieren“):
 
 <p align="center">
   <img src="docs/screenshots/web/menu.jpg" alt="Benutzermenü im Browser" width="560">
@@ -147,7 +147,7 @@ Du bestätigst mit deinem Passwort. Stimmt es nicht, bleibt alles unverändert u
 
 ## Über-Dialog und Version
 
-Im Browser (Benutzermenü → „Über“), in der App (Menü ⋮ → „Über“) und am Desktop (Hilfe → „Über…“) zeigt ein kleiner Dialog die **Version**, einen Hinweis zum Fanprojekt und das Logo von the media-matrix. Ein Klick bzw. Tipp auf das Logo öffnet www.media-matrix.de. Nenne mir die Version, wenn du einen Fehler meldest: Alle drei Varianten tragen **dieselbe Versionsnummer** (aktuell 1.9.1). Der Verlauf steht im [CHANGELOG](CHANGELOG.md).
+Im Browser (Benutzermenü → „Über“), in der App (Menü ⋮ → „Über“) und am Desktop (Hilfe → „Über…“) zeigt ein kleiner Dialog die **Version**, einen Hinweis zum Fanprojekt und das Logo von the media-matrix. Ein Klick bzw. Tipp auf das Logo öffnet www.media-matrix.de. Nenne mir die Version, wenn du einen Fehler meldest: Alle drei Varianten tragen **dieselbe Versionsnummer** (aktuell 1.10.0). Der Verlauf steht im [CHANGELOG](CHANGELOG.md).
 
 <table>
   <tr>
