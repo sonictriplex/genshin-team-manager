@@ -26,7 +26,7 @@ const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
  * Lädt die Seite mit einem Team "Test" aus Furina, Nilou und Barbara (in dieser Reihenfolge).
  * Die Seite startet mit der Übersicht aller Teams; `openTeam` öffnet das Team danach wie ein Klick auf seine Karte.
  */
-async function loadPage({ loggedIn = true, openTeam = true, teams = null, artifacts = [], weapons = [] } = {}) {
+async function loadPage({ loggedIn = true, openTeam = true, teams = null, artifacts = [], weapons = [], transfer = null } = {}) {
     const posted = [];
     const deleted = [];
     const routes = {
@@ -34,6 +34,7 @@ async function loadPage({ loggedIn = true, openTeam = true, teams = null, artifa
         'characters.php': CHARACTERS,
         'weapons.php': weapons,
         'artifacts.php': artifacts,
+        'transfer.php': transfer || { builds: [], teams: [] },
         'teams.php': teams || { Test: CHARACTERS.slice(0, 3).map(c => ({ character: c, saved: { level: 90 } })) },
     };
     const dom = new JSDOM(INDEX, {
@@ -564,4 +565,34 @@ test('Stats: DEF heißt jetzt VTD, alt gespeicherte Builds werden angezeigt und 
     const sandUhr = posted.find(p => p.url.includes('teams.php')).body.members[0].artifact_stats.Sanduhr;
     assert.equal(sandUhr.main_stat, 'VTD%');
     assert.deepEqual(sandUhr.substats.map(x => x.stat).slice(0, 2), ['VTD (Fix)', 'VTD%']);
+});
+
+test('Meine Figuren: Klick auf eine Figur öffnet ihre Detailseite (im Team, sonst in einem neuen Team)', async () => {
+    const [a, b, c, e] = CHARACTERS;
+    const p = await loadPage({
+        openTeam: false,
+        transfer: {
+            builds: [a, e].map(x => ({ name: x.name, level: 80, constellation: 2, weapon: '', weapon_level: 90, refinement: 1,
+                artifact: '', artifact_2: '', artifact_stats: {}, talents: { attack: 1, skill: 1, burst: 1 } })),
+            teams: [{ name: 'Test', members: [a.name, b.name, c.name] }],
+        },
+    });
+    await p.w.showAllCharacters();
+    const cards = [...p.d.querySelectorAll('#charactersGrid [data-char]')];
+    assert.deepEqual(cards.map(x => x.dataset.char).sort(), [a.name, e.name].sort());
+
+    // Figur in einem Team: das Team wird geöffnet, die Detailseite steht
+    click(p.w, cards.find(x => x.dataset.char === a.name));
+    assert.equal(p.d.getElementById('charactersView').classList.contains('hidden'), true);
+    assert.equal(p.d.getElementById('detailView').classList.contains('hidden'), false);
+    assert.equal(p.d.getElementById('teamNameInput').value, 'Test');
+    assert.equal(p.w.eval('currentTeamMembers[activeDetailIndex].character.name'), a.name);
+
+    // Figur ohne Team: neues Team mit nur dieser Figur
+    await p.w.showAllCharacters();
+    click(p.w, [...p.d.querySelectorAll('#charactersGrid [data-char]')].find(x => x.dataset.char === e.name));
+    assert.equal(p.d.getElementById('detailView').classList.contains('hidden'), false);
+    assert.equal(p.d.getElementById('teamNameInput').value, 'Neues Team');
+    assert.equal(p.w.eval('currentTeamMembers.length'), 1);
+    assert.equal(p.w.eval('currentTeamMembers[0].saved.level'), 80);
 });

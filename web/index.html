@@ -442,6 +442,16 @@
                 if (row) selectWeapon(row.dataset.name);
             });
 
+            const charGrid = document.getElementById('charactersGrid');
+            charGrid.addEventListener('click', e => {
+                const card = e.target.closest('[data-char]');
+                if (card) openCharacterDetail(card.dataset.char);
+            });
+            charGrid.addEventListener('keydown', e => {
+                const card = e.target.closest('[data-char]');
+                if (card && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); openCharacterDetail(card.dataset.char); }
+            });
+
             await checkAuth();
         });
 
@@ -968,6 +978,29 @@
             renderAllCharacters();
         }
 
+        // Öffnet die Detailseite einer Figur: im aktuellen Team, sonst im ersten Team mit ihr, sonst in einem neuen Team
+        function openCharacterDetail(name) {
+            let index = currentTeamMembers.findIndex(m => m.character && m.character.name === name);
+            if (index < 0) {
+                const entry = allCharactersData.find(x => x.character.name === name);
+                if (!entry) return;
+                const teamName = entry.teams.find(t => savedTeams[t]);
+                if (teamName) {
+                    onTeamSelected(teamName);
+                } else {
+                    createNewTeam();
+                    const { name: _n, ...saved } = entry.build;
+                    currentTeamMembers.push({ character: entry.character, saved: JSON.parse(JSON.stringify(saved)) });
+                    normalizeMember(0);
+                }
+                index = currentTeamMembers.findIndex(m => m.character && m.character.name === name);
+                if (index < 0) return;
+            }
+            activeDetailIndex = -1;
+            document.getElementById('charactersView').classList.add('hidden');
+            toggleDetailView(index);
+        }
+
         function renderAllCharacters() {
             const grid = document.getElementById('charactersGrid');
             const query = document.getElementById('charsSearch').value.trim().toLowerCase();
@@ -996,7 +1029,7 @@
                 const ec = ELEMENT_COLORS[c.element] || '#5bc0be';
                 const t = b.talents || {};
                 const teamText = teams.length ? teams.join(', ') : 'in keinem Team';
-                return `<div class="bg-cardBg/40 backdrop-blur-md border border-[#332d47] rounded-xl p-3 shadow-2xl min-w-0">
+                return `<div data-char="${escapeHtml(c.name)}" tabindex="0" role="button" title="Detailseite öffnen" class="bg-cardBg/40 backdrop-blur-md border border-[#332d47] hover:border-accent rounded-xl p-3 shadow-2xl min-w-0 cursor-pointer transition-colors">
                     <div class="relative">
                         <img src="${escapeHtml(getIconUrl(c.name))}" alt="" loading="lazy" class="w-full aspect-square rounded-lg object-cover" style="border: 2px solid ${border}; background-color: ${ec}59">
                         <span class="absolute top-1 left-1.5 text-xs font-bold text-white" style="text-shadow: 0 1px 3px rgba(0,0,0,0.9)">Lvl ${escapeHtml(String(b.level || 90))}</span>
