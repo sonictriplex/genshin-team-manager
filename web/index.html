@@ -80,6 +80,8 @@
                 <div id="userMenuName" class="px-4 py-2 text-xs text-gray-400 border-b border-white/10 truncate"></div>
                 <button type="button" role="menuitem" onclick="closeUserMenu(); showAllTeams()" title="Zeigt alle Teams auf einen Blick"
                     class="block w-full text-left px-4 py-2 text-gray-100 hover:bg-[#2d293e] hover:text-accent transition-colors">Alle Teams</button>
+                <button type="button" role="menuitem" onclick="closeUserMenu(); showAllCharacters()" title="Zeigt alle Figuren mit gespeichertem Build auf einen Blick"
+                    class="block w-full text-left px-4 py-2 text-gray-100 hover:bg-[#2d293e] hover:text-accent transition-colors">Meine Figuren</button>
                 <button type="button" role="menuitem" onclick="closeUserMenu(); createNewTeam()" title="Beginnt ein leeres Team"
                     class="block w-full text-left px-4 py-2 text-gray-100 hover:bg-[#2d293e] hover:text-accent transition-colors border-b border-white/10">Neues Team</button>
                 <button type="button" role="menuitem" onclick="closeUserMenu(); exportData()" title="Speichert alle Builds und Teams als JSON-Datei (kompatibel mit der Desktop-Version)"
@@ -126,6 +128,27 @@
 
         <!-- ÜBERSICHT ALLER TEAMS (Button "Alle Teams") -->
         <div id="allTeamsView" class="hidden w-full max-w-7xl grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+
+        <!-- ÜBERSICHT ALLER FIGUREN (Menü "Meine Figuren") -->
+        <div id="charactersView" class="hidden w-full max-w-7xl">
+            <div class="flex flex-wrap items-center gap-2 bg-cardBg/80 backdrop-blur-md p-3 rounded-xl border border-[#2d293e]/60 shadow-2xl mb-4">
+                <input type="text" id="charsSearch" placeholder="Suchen …" aria-label="Figuren suchen" oninput="renderAllCharacters()"
+                    class="bg-inputBg text-white px-3 py-1.5 rounded-md border border-[#332d47] text-sm focus:border-accent outline-none flex-1 min-w-[8rem]">
+                <select id="charsElement" onchange="renderAllCharacters()" aria-label="Element filtern"
+                    class="bg-inputBg text-white px-3 py-1.5 rounded-md border border-[#332d47] text-sm focus:border-accent outline-none">
+                    <option value="">Alle Elemente</option>
+                </select>
+                <select id="charsSort" onchange="renderAllCharacters()" aria-label="Sortierung"
+                    class="bg-inputBg text-white px-3 py-1.5 rounded-md border border-[#332d47] text-sm focus:border-accent outline-none">
+                    <option value="name">Name</option>
+                    <option value="level">Level</option>
+                    <option value="constellation">Sternbild</option>
+                    <option value="rarity">Seltenheit</option>
+                </select>
+                <span id="charsCount" class="text-xs text-gray-300 ml-auto"></span>
+            </div>
+            <div id="charactersGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3"></div>
+        </div>
 
         <!-- TEAM OVERVIEW -->
         <div id="overviewView" class="flex flex-wrap justify-center gap-6 w-full max-w-7xl">
@@ -196,7 +219,7 @@
             <img src="/assets/images/ui/paimon.png" alt="" width="72" height="72" class="mx-auto mb-3">
             <h2 id="aboutTitle" class="genshin-title text-lg font-bold text-accent mb-1">Genshin Impact Team & Build Manager</h2>
             <!-- Bei jeder Änderung zusammen mit CHANGELOG.md hochzählen (ein Test vergleicht beide) -->
-            <div id="webVersion" class="text-sm text-gray-200 mb-3">Web-Version 1.9.1</div>
+            <div id="webVersion" class="text-sm text-gray-200 mb-3">Web-Version 1.10.0</div>
             <p class="text-sm text-gray-300 mb-3">Teams aus bis zu vier Charakteren und die Builds deiner Charaktere verwalten, abgeglichen mit der Android-App.</p>
             <p class="text-[11px] text-gray-400 mb-4">Inoffizielles Fanprojekt, nicht mit HoYoverse verbunden. Genshin Impact sowie zugehörige Namen und Bilder sind Eigentum von HoYoverse.</p>
             <a id="aboutLogoLink" href="https://www.media-matrix.de" target="_blank" rel="noopener noreferrer" title="www.media-matrix.de" class="inline-block mb-4 opacity-90 hover:opacity-100 transition-opacity">
@@ -785,6 +808,7 @@
             }
 
             document.getElementById('allTeamsView').classList.add('hidden');
+            document.getElementById('charactersView').classList.add('hidden');
             document.getElementById('overviewView').classList.remove('hidden');
             document.getElementById('detailView').classList.add('hidden');
             activeDetailIndex = -1;
@@ -824,6 +848,7 @@
             activeDetailIndex = -1;
             document.getElementById('overviewView').classList.add('hidden');
             document.getElementById('detailView').classList.add('hidden');
+            document.getElementById('charactersView').classList.add('hidden');
             const grid = document.getElementById('allTeamsView');
             grid.classList.remove('hidden');
             grid.innerHTML = '';
@@ -903,6 +928,86 @@
                 });
                 grid.appendChild(card);
             });
+        }
+
+        // Übersicht aller Figuren mit gespeichertem Build (Menü "Meine Figuren"); Daten kommen aus transfer.php
+        let allCharactersData = [];
+
+        async function showAllCharacters() {
+            if (activeDetailIndex >= 0) syncActiveDetailStats();
+            activeDetailIndex = -1;
+            document.getElementById('overviewView').classList.add('hidden');
+            document.getElementById('detailView').classList.add('hidden');
+            document.getElementById('allTeamsView').classList.add('hidden');
+            document.getElementById('charactersView').classList.remove('hidden');
+
+            const grid = document.getElementById('charactersGrid');
+            grid.innerHTML = '<p class="col-span-full text-center text-gray-300">Lade Figuren …</p>';
+            try {
+                const res = await fetch(`${API_BASE}/transfer.php`);
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                const data = await res.json();
+                const teamsOf = {};
+                (data.teams || []).forEach(t => (t.members || []).forEach(n => { (teamsOf[n] = teamsOf[n] || []).push(t.name); }));
+                allCharactersData = (data.builds || []).map(b => {
+                    const c = availableCharacters.find(x => x.name === b.name) || { name: b.name };
+                    return { character: c, build: b, teams: teamsOf[b.name] || [] };
+                });
+            } catch (e) {
+                console.warn('Figuren konnten nicht geladen werden:', e);
+                grid.innerHTML = '<p class="col-span-full text-center text-danger">Die Figuren konnten nicht geladen werden.</p>';
+                return;
+            }
+
+            const elementSelect = document.getElementById('charsElement');
+            const current = elementSelect.value;
+            const elements = [...new Set(allCharactersData.map(x => x.character.element).filter(Boolean))].sort();
+            elementSelect.innerHTML = '<option value="">Alle Elemente</option>' +
+                elements.map(el => `<option value="${escapeHtml(el)}">${escapeHtml(el)}</option>`).join('');
+            elementSelect.value = elements.includes(current) ? current : '';
+            renderAllCharacters();
+        }
+
+        function renderAllCharacters() {
+            const grid = document.getElementById('charactersGrid');
+            const query = document.getElementById('charsSearch').value.trim().toLowerCase();
+            const element = document.getElementById('charsElement').value;
+            const sort = document.getElementById('charsSort').value;
+
+            let list = allCharactersData.filter(x =>
+                (!element || x.character.element === element) &&
+                (!query || x.character.name.toLowerCase().includes(query)));
+            const byName = (a, b) => a.character.name.localeCompare(b.character.name, 'de');
+            const keys = {
+                level: x => x.build.level || 0,
+                constellation: x => x.build.constellation || 0,
+                rarity: x => x.character.rarity || 0
+            };
+            list.sort(sort === 'name' ? byName : (a, b) => (keys[sort](b) - keys[sort](a)) || byName(a, b));
+
+            document.getElementById('charsCount').textContent = `${list.length} von ${allCharactersData.length} Figuren`;
+            if (list.length === 0) {
+                grid.innerHTML = '<p class="col-span-full text-center text-gray-300">' +
+                    (allCharactersData.length === 0 ? 'Noch keine Figuren mit Build gespeichert.' : 'Keine Figur passt zum Filter.') + '</p>';
+                return;
+            }
+            grid.innerHTML = list.map(({ character: c, build: b, teams }) => {
+                const border = c.rarity == 5 ? '#d89f53' : '#a561c9';
+                const ec = ELEMENT_COLORS[c.element] || '#5bc0be';
+                const t = b.talents || {};
+                const teamText = teams.length ? teams.join(', ') : 'in keinem Team';
+                return `<div class="bg-cardBg/40 backdrop-blur-md border border-[#332d47] rounded-xl p-3 shadow-2xl min-w-0">
+                    <div class="relative">
+                        <img src="${escapeHtml(getIconUrl(c.name))}" alt="" loading="lazy" class="w-full aspect-square rounded-lg object-cover" style="border: 2px solid ${border}; background-color: ${ec}59">
+                        <span class="absolute top-1 left-1.5 text-xs font-bold text-white" style="text-shadow: 0 1px 3px rgba(0,0,0,0.9)">Lvl ${escapeHtml(String(b.level || 90))}</span>
+                        <span class="absolute top-1 right-1.5 text-xs font-bold text-gold" style="text-shadow: 0 1px 3px rgba(0,0,0,0.9)">C${escapeHtml(String(b.constellation || 0))}</span>
+                    </div>
+                    <div class="genshin-title font-bold text-gold truncate mt-2" title="${escapeHtml(c.name)}">${escapeHtml(c.name)}</div>
+                    <div class="text-xs text-gray-300 truncate" title="${escapeHtml(b.weapon || '')}">${escapeHtml(b.weapon || '— keine Waffe —')}${b.weapon ? ` · V${escapeHtml(String(b.refinement || 1))}` : ''}</div>
+                    <div class="text-xs text-gray-300 truncate">Talente ${escapeHtml(String(t.attack || 1))}/${escapeHtml(String(t.skill || 1))}/${escapeHtml(String(t.burst || 1))}</div>
+                    <div class="text-[11px] text-gray-400 truncate mt-1" title="${escapeHtml(teamText)}">${escapeHtml(teamText)}</div>
+                </div>`;
+            }).join('');
         }
 
         let teamDragName = null;
