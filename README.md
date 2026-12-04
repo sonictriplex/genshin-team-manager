@@ -151,7 +151,7 @@ Die **Region** kommt aus [genshin-db](https://github.com/theBowja/genshin-db); f
 
 ## Versionen
 
-Web, Android und Desktop tragen dieselbe Versionsnummer (zwischenzeitlich liefen sie getrennt). Aktuell ist überall **1.10.0** (neu im Web: Seite „Meine Figuren“). Die Version steht jeweils im „Über“-Dialog (Web: Benutzermenü → Über; Android: Menü ⋮ → Über; Desktop: Hilfe → Über…) und an diesen Stellen im Code, die bei jeder Version zusammen mit dem [CHANGELOG.md](CHANGELOG.md) hochgezählt werden:
+Web, Android und Desktop tragen dieselbe Versionsnummer (zwischenzeitlich liefen sie getrennt). Aktuell ist überall **1.9.1** (neu: Icons bei der Teil-Auswahl der Artefakte). Die Version steht jeweils im „Über“-Dialog (Web: Benutzermenü → Über; Android: Menü ⋮ → Über; Desktop: Hilfe → Über…) und an diesen Stellen im Code, die bei jeder Version zusammen mit dem [CHANGELOG.md](CHANGELOG.md) hochgezählt werden:
 
 | Client | Stelle |
 |---|---|

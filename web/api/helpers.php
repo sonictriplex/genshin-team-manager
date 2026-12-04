@@ -1,5 +1,5 @@
 <?php
-// Gemeinsame Hilfsfunktionen für teams.php, builds.php und transfer.php
+// Gemeinsame Hilfsfunktionen für teams.php und transfer.php
 
 /** Begrenzt einen Zahlenwert auf einen Bereich (Fallback bei ungültiger Eingabe). */
 function clamp_int($value, int $min, int $max, int $default): int {
@@ -78,41 +78,4 @@ function normalize_artifact_stats($stats): array {
         $clean[$slotName] = $slot;
     }
     return $clean;
-}
-
-/**
- * Legt den Build einer Figur für diesen Nutzer an oder aktualisiert ihn (user_characters, UNIQUE user_id + char_name).
- * $m hat das Format eines Team-Mitglieds ({level, constellation, weapon, ..., artifact_stats, talents}); alles wird begrenzt/bereinigt.
- */
-function save_user_character(PDO $pdo, int $user_id, string $charName, array $m): void {
-    $cleanStats = normalize_artifact_stats($m['artifact_stats'] ?? []);
-    $statsJson = json_encode(count($cleanStats) > 0 ? $cleanStats : new stdClass(), JSON_UNESCAPED_UNICODE);
-    $talents = is_array($m['talents'] ?? null) ? $m['talents'] : [];
-
-    $stmt = $pdo->prepare("
-        INSERT INTO user_characters (
-            user_id, char_name, level, constellation, weapon, weapon_level, refinement,
-            artifact, artifact_2, talent_attack, talent_skill, talent_burst, artifact_stats_json
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-        ON DUPLICATE KEY UPDATE
-            level=VALUES(level), constellation=VALUES(constellation), weapon=VALUES(weapon),
-            weapon_level=VALUES(weapon_level), refinement=VALUES(refinement), artifact=VALUES(artifact),
-            artifact_2=VALUES(artifact_2), talent_attack=VALUES(talent_attack), talent_skill=VALUES(talent_skill),
-            talent_burst=VALUES(talent_burst), artifact_stats_json=VALUES(artifact_stats_json)
-    ");
-    $stmt->execute([
-        $user_id,
-        $charName,
-        clamp_int($m['level'] ?? 90, 1, 90, 90),
-        clamp_int($m['constellation'] ?? 0, 0, 6, 0),
-        (string)($m['weapon'] ?? ''),
-        clamp_int($m['weapon_level'] ?? 90, 1, 90, 90),
-        clamp_int($m['refinement'] ?? 1, 1, 5, 1),
-        clean_set($m['artifact'] ?? ''),
-        clean_set($m['artifact_2'] ?? ''),
-        clamp_int($talents['attack'] ?? 1, 1, 13, 1),
-        clamp_int($talents['skill'] ?? 1, 1, 13, 1),
-        clamp_int($talents['burst'] ?? 1, 1, 13, 1),
-        $statsJson
-    ]);
 }

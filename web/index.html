@@ -82,8 +82,6 @@
                     class="block w-full text-left px-4 py-2 text-gray-100 hover:bg-[#2d293e] hover:text-accent transition-colors">Alle Teams</button>
                 <button type="button" role="menuitem" onclick="closeUserMenu(); createNewTeam()" title="Beginnt ein leeres Team"
                     class="block w-full text-left px-4 py-2 text-gray-100 hover:bg-[#2d293e] hover:text-accent transition-colors border-b border-white/10">Neues Team</button>
-                <button type="button" role="menuitem" onclick="closeUserMenu(); showAllCharacters()" title="Zeigt alle Figuren mit gespeichertem Build auf einen Blick"
-                    class="block w-full text-left px-4 py-2 text-gray-100 hover:bg-[#2d293e] hover:text-accent transition-colors border-b border-white/10">Meine Figuren</button>
                 <button type="button" role="menuitem" onclick="closeUserMenu(); exportData()" title="Speichert alle Builds und Teams als JSON-Datei (kompatibel mit der Desktop-Version)"
                     class="block w-full text-left px-4 py-2 text-gray-100 hover:bg-[#2d293e] hover:text-accent transition-colors">Exportieren</button>
                 <button type="button" role="menuitem" onclick="closeUserMenu(); document.getElementById('importFile').click()" title="Liest Builds und Teams aus einer JSON-Datei der Web- oder Desktop-Version ein"
@@ -129,29 +127,6 @@
         <!-- ÜBERSICHT ALLER TEAMS (Button "Alle Teams") -->
         <div id="allTeamsView" class="hidden w-full max-w-7xl grid grid-cols-1 md:grid-cols-2 gap-4"></div>
 
-        <!-- ÜBERSICHT ALLER FIGUREN (Menü "Meine Figuren") -->
-        <div id="charactersView" class="hidden w-full max-w-7xl">
-            <div class="flex flex-wrap items-center gap-2 bg-cardBg/80 backdrop-blur-md p-3 rounded-xl border border-[#2d293e]/60 shadow-2xl mb-4">
-                <span id="charsCount" class="text-xs text-gray-300 whitespace-nowrap"></span>
-                <input type="text" id="charsSearch" placeholder="Suchen …" aria-label="Figuren suchen" oninput="renderAllCharacters()"
-                    class="bg-inputBg text-white px-3 py-1.5 rounded-md border border-[#332d47] text-sm focus:border-accent outline-none flex-1 min-w-[8rem]">
-                <select id="charsElement" onchange="renderAllCharacters()" aria-label="Element filtern"
-                    class="bg-inputBg text-white px-3 py-1.5 rounded-md border border-[#332d47] text-sm focus:border-accent outline-none">
-                    <option value="">Alle Elemente</option>
-                </select>
-                <select id="charsSort" onchange="renderAllCharacters()" aria-label="Sortierung"
-                    class="bg-inputBg text-white px-3 py-1.5 rounded-md border border-[#332d47] text-sm focus:border-accent outline-none">
-                    <option value="name">Name</option>
-                    <option value="level">Level</option>
-                    <option value="constellation">Sternbild</option>
-                    <option value="rarity">Seltenheit</option>
-                </select>
-                <button type="button" id="charsAddBtn" onclick="openCharModalForCollection()" title="Fügt der Sammlung eine neue Figur hinzu, auch ohne Team"
-                    class="ml-auto whitespace-nowrap bg-accent hover:bg-accentHover text-darkBg font-bold text-sm px-4 py-1.5 rounded-md transition-colors shadow-md disabled:opacity-50">+ Figur hinzufügen</button>
-            </div>
-            <div id="charactersGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3"></div>
-        </div>
-
         <!-- TEAM OVERVIEW -->
         <div id="overviewView" class="flex flex-wrap justify-center gap-6 w-full max-w-7xl">
             <!-- Dynamisch generiert durch JS -->
@@ -165,11 +140,7 @@
 
             <div id="detailPanelBox" class="flex-1 w-full bg-panelBg/85 backdrop-blur-md border border-[#332d47] rounded-xl p-5 flex flex-col justify-between shadow-2xl transition-colors duration-300 min-h-[650px]">
                 <div class="flex flex-col flex-1">
-                    <div class="flex items-start justify-between gap-3 mb-4">
-                        <h2 id="detailPanelTitle" class="font-genshin text-accent font-bold text-base">Artefakt-Einzelwerte, Level & Substats</h2>
-                        <button type="button" onclick="saveActiveBuild()" title="Speichert den Build dieser Figur, ohne ein Team zu speichern"
-                            class="flex-shrink-0 whitespace-nowrap bg-accent hover:bg-accentHover text-darkBg font-bold text-xs px-3 py-1.5 rounded-md transition-colors shadow-md">Build speichern</button>
-                    </div>
+                    <h2 id="detailPanelTitle" class="font-genshin text-accent font-bold text-base mb-4">Artefakt-Einzelwerte, Level & Substats</h2>
                     <!-- 5 Artefakt-Slots; die Buttons stehen in der freien Zelle neben der Krone (siehe renderArtifactPanel) -->
                     <div id="artifactSlotsGrid" class="grid grid-cols-1 xl:grid-cols-2 xl:grid-rows-3 gap-4 flex-1"></div>
                 </div>
@@ -225,7 +196,7 @@
             <img src="/assets/images/ui/paimon.png" alt="" width="72" height="72" class="mx-auto mb-3">
             <h2 id="aboutTitle" class="genshin-title text-lg font-bold text-accent mb-1">Genshin Impact Team & Build Manager</h2>
             <!-- Bei jeder Änderung zusammen mit CHANGELOG.md hochzählen (ein Test vergleicht beide) -->
-            <div id="webVersion" class="text-sm text-gray-200 mb-3">Web-Version 1.10.0</div>
+            <div id="webVersion" class="text-sm text-gray-200 mb-3">Web-Version 1.9.1</div>
             <p class="text-sm text-gray-300 mb-3">Teams aus bis zu vier Charakteren und die Builds deiner Charaktere verwalten, abgeglichen mit der Android-App.</p>
             <p class="text-[11px] text-gray-400 mb-4">Inoffizielles Fanprojekt, nicht mit HoYoverse verbunden. Genshin Impact sowie zugehörige Namen und Bilder sind Eigentum von HoYoverse.</p>
             <a id="aboutLogoLink" href="https://www.media-matrix.de" target="_blank" rel="noopener noreferrer" title="www.media-matrix.de" class="inline-block mb-4 opacity-90 hover:opacity-100 transition-opacity">
@@ -446,19 +417,6 @@
             document.getElementById('weaponTableBody').addEventListener('click', e => {
                 const row = e.target.closest('tr[data-name]');
                 if (row) selectWeapon(row.dataset.name);
-            });
-
-            const charGrid = document.getElementById('charactersGrid');
-            charGrid.addEventListener('click', e => {
-                const del = e.target.closest('[data-delete-char]');
-                if (del) { e.stopPropagation(); deleteCharacter(del.dataset.deleteChar); return; }
-                const card = e.target.closest('[data-char]');
-                if (card) openCharacterDetail(card.dataset.char);
-            });
-            charGrid.addEventListener('keydown', e => {
-                if (e.target.closest('[data-delete-char]')) return;   // Enter auf dem Löschknopf löst nur den Knopf aus
-                const card = e.target.closest('[data-char]');
-                if (card && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); openCharacterDetail(card.dataset.char); }
             });
 
             await checkAuth();
@@ -827,7 +785,6 @@
             }
 
             document.getElementById('allTeamsView').classList.add('hidden');
-            document.getElementById('charactersView').classList.add('hidden');
             document.getElementById('overviewView').classList.remove('hidden');
             document.getElementById('detailView').classList.add('hidden');
             activeDetailIndex = -1;
@@ -867,7 +824,6 @@
             activeDetailIndex = -1;
             document.getElementById('overviewView').classList.add('hidden');
             document.getElementById('detailView').classList.add('hidden');
-            document.getElementById('charactersView').classList.add('hidden');
             const grid = document.getElementById('allTeamsView');
             grid.classList.remove('hidden');
             grid.innerHTML = '';
@@ -947,193 +903,6 @@
                 });
                 grid.appendChild(card);
             });
-        }
-
-        // Übersicht aller Figuren mit gespeichertem Build (Menü "Meine Figuren"); Daten kommen aus transfer.php
-        let allCharactersData = [];
-
-        async function showAllCharacters() {
-            if (activeDetailIndex >= 0) syncActiveDetailStats();
-            activeDetailIndex = -1;
-            document.getElementById('overviewView').classList.add('hidden');
-            document.getElementById('detailView').classList.add('hidden');
-            document.getElementById('allTeamsView').classList.add('hidden');
-            document.getElementById('charactersView').classList.remove('hidden');
-
-            const grid = document.getElementById('charactersGrid');
-            grid.innerHTML = '<p class="col-span-full text-center text-gray-300">Lade Figuren …</p>';
-            document.getElementById('charsAddBtn').disabled = true;
-            try {
-                const res = await fetch(`${API_BASE}/transfer.php`);
-                if (!res.ok) throw new Error(`HTTP ${res.status}`);
-                const data = await res.json();
-                const teamsOf = {};
-                (data.teams || []).forEach(t => (t.members || []).forEach(n => { (teamsOf[n] = teamsOf[n] || []).push(t.name); }));
-                allCharactersData = (data.builds || []).map(b => {
-                    const c = availableCharacters.find(x => x.name === b.name) || { name: b.name };
-                    return { character: c, build: b, teams: teamsOf[b.name] || [] };
-                });
-            } catch (e) {
-                console.warn('Figuren konnten nicht geladen werden:', e);
-                grid.innerHTML = '<p class="col-span-full text-center text-danger">Die Figuren konnten nicht geladen werden.</p>';
-                return;
-            }
-
-            const elementSelect = document.getElementById('charsElement');
-            const current = elementSelect.value;
-            const elements = [...new Set(allCharactersData.map(x => x.character.element).filter(Boolean))].sort();
-            elementSelect.innerHTML = '<option value="">Alle Elemente</option>' +
-                elements.map(el => `<option value="${escapeHtml(el)}">${escapeHtml(el)}</option>`).join('');
-            elementSelect.value = elements.includes(current) ? current : '';
-            document.getElementById('charsAddBtn').disabled = false;
-            renderAllCharacters();
-        }
-
-        // Legt eine neue Figur mit Standard-Build an (ohne Team) und öffnet ihre Detailseite
-        async function addCharacterToCollection(charName) {
-            closeCharModal();
-            if (allCharactersData.some(x => x.character.name === charName)) {
-                alert(`${charName} ist schon in deiner Sammlung.`);
-                return openCharacterDetail(charName);
-            }
-            try {
-                const res = await fetch(`${API_BASE}/builds.php`, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ name: charName, level: 90, constellation: 0, artifact_stats: {} })
-                });
-                if (!res.ok) throw new Error(`HTTP ${res.status}`);
-            } catch (e) {
-                console.warn('Figur konnte nicht angelegt werden:', e);
-                return alert('Die Figur konnte nicht angelegt werden.');
-            }
-            await showAllCharacters();
-            if (!allCharactersData.some(x => x.character.name === charName)) {
-                // Der Server hat sie noch nicht geliefert: lokal mit dem Standard-Build ergänzen
-                const character = availableCharacters.find(c => c.name === charName) || { name: charName };
-                allCharactersData.push({ character, build: { name: charName, level: 90, constellation: 0, artifact_stats: {} }, teams: [] });
-                renderAllCharacters();
-            }
-            openCharacterDetail(charName);
-        }
-
-        // Löscht eine Figur samt Build; sie verschwindet auch aus allen Teams (nach Rückfrage)
-        async function deleteCharacter(name) {
-            const entry = allCharactersData.find(x => x.character.name === name);
-            if (!entry) return;
-            let question = `Figur „${name}“ mit ihrem Build endgültig löschen?`;
-            if (entry.teams.length) {
-                question += `\n\nSie wird auch aus diesen Teams entfernt:\n${entry.teams.map(t => '• ' + t).join('\n')}`;
-            }
-            if (!confirm(question)) return;
-            try {
-                const res = await fetch(`${API_BASE}/builds.php?name=${encodeURIComponent(name)}`, { method: 'DELETE' });
-                if (!res.ok) throw new Error(`HTTP ${res.status}`);
-            } catch (e) {
-                console.warn('Figur konnte nicht gelöscht werden:', e);
-                return alert('Die Figur konnte nicht gelöscht werden.');
-            }
-            allCharactersData = allCharactersData.filter(x => x.character.name !== name);
-            const without = members => (members || []).filter(m => !(m.character && m.character.name === name));
-            Object.keys(savedTeams || {}).forEach(t => { savedTeams[t] = without(savedTeams[t]); });
-            currentTeamMembers = without(currentTeamMembers);
-            renderAllCharacters();
-        }
-
-        // Speichert nur den Build der geöffneten Figur (ohne Team); Builds gelten pro Nutzer und Figur
-        async function saveActiveBuild() {
-            if (activeDetailIndex < 0 || !currentTeamMembers[activeDetailIndex]) return;
-            syncActiveDetailStats();
-            normalizeMember(activeDetailIndex);
-            const member = currentTeamMembers[activeDetailIndex];
-            const name = member.character.name;
-            try {
-                const res = await fetch(`${API_BASE}/builds.php`, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ name, ...(member.saved || {}) })
-                });
-                const data = await res.json();
-                if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
-                // Kopien dieser Figur in anderen geladenen Teams auf den neuen Stand bringen
-                Object.values(savedTeams || {}).forEach(members => (members || []).forEach(m => {
-                    if (m.character && m.character.name === name) m.saved = JSON.parse(JSON.stringify(member.saved));
-                }));
-                alert(data.message || 'Build gespeichert.');
-            } catch (e) {
-                alert('Fehler beim Speichern: ' + e.message);
-            }
-        }
-
-        // Öffnet die Detailseite einer Figur: im aktuellen Team, sonst im ersten Team mit ihr, sonst in einem neuen Team
-        function openCharacterDetail(name) {
-            let index = currentTeamMembers.findIndex(m => m.character && m.character.name === name);
-            if (index < 0) {
-                const entry = allCharactersData.find(x => x.character.name === name);
-                if (!entry) return;
-                const teamName = entry.teams.find(t => savedTeams[t]);
-                if (teamName) {
-                    onTeamSelected(teamName);
-                } else {
-                    createNewTeam();
-                    const { name: _n, ...saved } = entry.build;
-                    currentTeamMembers.push({ character: entry.character, saved: JSON.parse(JSON.stringify(saved)) });
-                    normalizeMember(0);
-                }
-                index = currentTeamMembers.findIndex(m => m.character && m.character.name === name);
-                if (index < 0) return;
-            }
-            activeDetailIndex = -1;
-            document.getElementById('charactersView').classList.add('hidden');
-            toggleDetailView(index);
-        }
-
-        function renderAllCharacters() {
-            const grid = document.getElementById('charactersGrid');
-            const query = document.getElementById('charsSearch').value.trim().toLowerCase();
-            const element = document.getElementById('charsElement').value;
-            const sort = document.getElementById('charsSort').value;
-
-            let list = allCharactersData.filter(x =>
-                (!element || x.character.element === element) &&
-                (!query || x.character.name.toLowerCase().includes(query)));
-            const byName = (a, b) => a.character.name.localeCompare(b.character.name, 'de');
-            const keys = {
-                level: x => x.build.level || 0,
-                constellation: x => x.build.constellation || 0,
-                rarity: x => x.character.rarity || 0
-            };
-            list.sort(sort === 'name' ? byName : (a, b) => (keys[sort](b) - keys[sort](a)) || byName(a, b));
-
-            document.getElementById('charsCount').textContent = `${list.length} von ${allCharactersData.length} Figuren`;
-            if (list.length === 0) {
-                grid.innerHTML = '<p class="col-span-full text-center text-gray-300">' +
-                    (allCharactersData.length === 0 ? 'Noch keine Figuren mit Build gespeichert.' : 'Keine Figur passt zum Filter.') + '</p>';
-                return;
-            }
-            grid.innerHTML = list.map(({ character: c, build: b, teams }) => {
-                const border = c.rarity == 5 ? '#d89f53' : '#a561c9';
-                const ec = ELEMENT_COLORS[c.element] || '#5bc0be';
-                const t = b.talents || {};
-                const teamText = teams.length ? teams.join(', ') : 'in keinem Team';
-                return `<div data-char="${escapeHtml(c.name)}" tabindex="0" role="button" title="Detailseite öffnen" class="bg-cardBg/40 backdrop-blur-md border border-[#332d47] hover:border-accent rounded-xl p-3 shadow-2xl min-w-0 cursor-pointer transition-colors">
-                    <div class="relative">
-                        <img src="${escapeHtml(getIconUrl(c.name))}" alt="" loading="lazy" class="w-full aspect-square rounded-lg object-cover" style="border: 2px solid ${border}; background-color: ${ec}59">
-                        <span class="absolute top-1 left-1.5 text-xs font-bold text-white" style="text-shadow: 0 1px 3px rgba(0,0,0,0.9)">Lvl ${escapeHtml(String(b.level || 90))}</span>
-                        <span class="absolute top-1 right-1.5 text-xs font-bold text-gold" style="text-shadow: 0 1px 3px rgba(0,0,0,0.9)">C${escapeHtml(String(b.constellation || 0))}</span>
-                    </div>
-                    <div class="flex items-center justify-between gap-1 mt-2">
-                        <div class="genshin-title font-bold text-gold truncate" title="${escapeHtml(c.name)}">${escapeHtml(c.name)}</div>
-                        <button type="button" data-delete-char="${escapeHtml(c.name)}" title="Figur löschen" aria-label="Figur löschen"
-                            class="flex-shrink-0 w-6 h-6 flex items-center justify-center bg-danger/80 hover:bg-danger text-white rounded transition-colors">
-                            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M9 3h6l1 2h4v2H4V5h4l1-2Zm-3 6h12l-1 12H7L6 9Z"/></svg>
-                        </button>
-                    </div>
-                    <div class="text-xs text-gray-300 truncate" title="${escapeHtml(b.weapon || '')}">${escapeHtml(b.weapon || '— keine Waffe —')}${b.weapon ? ` · V${escapeHtml(String(b.refinement || 1))}` : ''}</div>
-                    <div class="text-xs text-gray-300 truncate">Talente ${escapeHtml(String(t.attack || 1))}/${escapeHtml(String(t.skill || 1))}/${escapeHtml(String(t.burst || 1))}</div>
-                    <div class="text-[11px] text-gray-400 truncate mt-1" title="${escapeHtml(teamText)}">${escapeHtml(teamText)}</div>
-                </div>`;
-            }).join('');
         }
 
         let teamDragName = null;
@@ -1854,14 +1623,6 @@
 
         function closeCharModal() {
             document.getElementById('charModal').classList.add('hidden');
-            charPickerForCollection = false;
-        }
-
-        // Auswahl einer Figur für "Meine Figuren" (statt für das aktuelle Team)
-        let charPickerForCollection = false;
-        function openCharModalForCollection() {
-            openCharModal();
-            charPickerForCollection = true;
         }
 
         function filterCharacters() {
@@ -1892,7 +1653,6 @@
         }
 
         function selectCharacter(charName) {
-            if (charPickerForCollection) return addCharacterToCollection(charName);
             const charObj = availableCharacters.find(c => c.name === charName);
             if (!charObj || currentTeamMembers.length >= 4) return;
 

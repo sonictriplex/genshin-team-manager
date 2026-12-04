@@ -26,7 +26,7 @@ const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
  * Lädt die Seite mit einem Team "Test" aus Furina, Nilou und Barbara (in dieser Reihenfolge).
  * Die Seite startet mit der Übersicht aller Teams; `openTeam` öffnet das Team danach wie ein Klick auf seine Karte.
  */
-async function loadPage({ loggedIn = true, openTeam = true, teams = null, artifacts = [], weapons = [], transfer = null } = {}) {
+async function loadPage({ loggedIn = true, openTeam = true, teams = null, artifacts = [], weapons = [] } = {}) {
     const posted = [];
     const deleted = [];
     const routes = {
@@ -34,7 +34,6 @@ async function loadPage({ loggedIn = true, openTeam = true, teams = null, artifa
         'characters.php': CHARACTERS,
         'weapons.php': weapons,
         'artifacts.php': artifacts,
-        'transfer.php': transfer || { builds: [], teams: [] },
         'teams.php': teams || { Test: CHARACTERS.slice(0, 3).map(c => ({ character: c, saved: { level: 90 } })) },
     };
     const dom = new JSDOM(INDEX, {
@@ -565,101 +564,4 @@ test('Stats: DEF heißt jetzt VTD, alt gespeicherte Builds werden angezeigt und 
     const sandUhr = posted.find(p => p.url.includes('teams.php')).body.members[0].artifact_stats.Sanduhr;
     assert.equal(sandUhr.main_stat, 'VTD%');
     assert.deepEqual(sandUhr.substats.map(x => x.stat).slice(0, 2), ['VTD (Fix)', 'VTD%']);
-});
-
-test('Meine Figuren: Klick auf eine Figur öffnet ihre Detailseite (im Team, sonst in einem neuen Team)', async () => {
-    const [a, b, c, e] = CHARACTERS;
-    const p = await loadPage({
-        openTeam: false,
-        transfer: {
-            builds: [a, e].map(x => ({ name: x.name, level: 80, constellation: 2, weapon: '', weapon_level: 90, refinement: 1,
-                artifact: '', artifact_2: '', artifact_stats: {}, talents: { attack: 1, skill: 1, burst: 1 } })),
-            teams: [{ name: 'Test', members: [a.name, b.name, c.name] }],
-        },
-    });
-    await p.w.showAllCharacters();
-    const cards = [...p.d.querySelectorAll('#charactersGrid [data-char]')];
-    assert.deepEqual(cards.map(x => x.dataset.char).sort(), [a.name, e.name].sort());
-
-    // Figur in einem Team: das Team wird geöffnet, die Detailseite steht
-    click(p.w, cards.find(x => x.dataset.char === a.name));
-    assert.equal(p.d.getElementById('charactersView').classList.contains('hidden'), true);
-    assert.equal(p.d.getElementById('detailView').classList.contains('hidden'), false);
-    assert.equal(p.d.getElementById('teamNameInput').value, 'Test');
-    assert.equal(p.w.eval('currentTeamMembers[activeDetailIndex].character.name'), a.name);
-
-    // Figur ohne Team: neues Team mit nur dieser Figur
-    await p.w.showAllCharacters();
-    click(p.w, [...p.d.querySelectorAll('#charactersGrid [data-char]')].find(x => x.dataset.char === e.name));
-    assert.equal(p.d.getElementById('detailView').classList.contains('hidden'), false);
-    assert.equal(p.d.getElementById('teamNameInput').value, 'Neues Team');
-    assert.equal(p.w.eval('currentTeamMembers.length'), 1);
-    assert.equal(p.w.eval('currentTeamMembers[0].saved.level'), 80);
-});
-
-test('Meine Figuren: neue Figur ohne Team anlegen und den Build ohne Team speichern', async () => {
-    const [a] = CHARACTERS;
-    const p = await loadPage({ openTeam: false });
-    await p.w.showAllCharacters();
-    assert.equal(p.d.querySelectorAll('#charactersGrid [data-char]').length, 0, 'noch keine Figuren');
-    assert.equal(p.d.getElementById('charsAddBtn').disabled, false);
-
-    // "+ Figur hinzufügen": Auswahl, Anlegen über builds.php, danach steht die Detailseite
-    click(p.w, p.d.getElementById('charsAddBtn'));
-    assert.equal(p.d.getElementById('charModal').classList.contains('hidden'), false, 'Auswahl offen');
-    click(p.w, p.d.querySelector(`#charTableBody tr[data-name="${a.name}"]`));
-    await sleep(100);
-    const created = p.posted.find(x => x.url.endsWith('builds.php'));
-    assert.ok(created, 'builds.php aufgerufen');
-    assert.equal(created.body.name, a.name);
-    assert.equal(p.d.getElementById('charModal').classList.contains('hidden'), true, 'Auswahl geschlossen');
-    assert.equal(p.d.getElementById('detailView').classList.contains('hidden'), false, 'Detailseite offen');
-    assert.equal(p.w.eval('currentTeamMembers[activeDetailIndex].character.name'), a.name);
-    assert.equal(p.posted.some(x => x.url.endsWith('teams.php')), false, 'kein Team gespeichert');
-
-    // "Build speichern" schickt den geänderten Build an builds.php
-    p.w.updateSavedProp(0, 'constellation', 4);
-    await p.w.saveActiveBuild();
-    const saves = p.posted.filter(x => x.url.endsWith('builds.php'));
-    assert.equal(saves.length, 2);
-    assert.equal(saves[1].body.name, a.name);
-    assert.equal(saves[1].body.constellation, 4);
-    assert.equal(p.posted.some(x => x.url.endsWith('teams.php')), false, 'weiterhin kein Team gespeichert');
-});
-
-test('Meine Figuren: Figur löschen entfernt sie aus der Liste und aus den Teams (nach Rückfrage)', async () => {
-    const [a, b, c] = CHARACTERS;
-    const p = await loadPage({
-        transfer: {
-            builds: [a, b].map(x => ({ name: x.name, level: 90, constellation: 0, weapon: '', artifact_stats: {}, talents: {} })),
-            teams: [{ name: 'Test', members: [a.name, b.name, c.name] }],
-        },
-    });
-    await p.w.showAllCharacters();
-    const del = name => p.d.querySelector(`#charactersGrid [data-delete-char="${name}"]`);
-    const deletions = [];
-    const origFetch = p.w.fetch;
-    p.w.fetch = async (url, options = {}) => {
-        if (options.method === 'DELETE') { deletions.push(String(url)); return { ok: true, json: async () => ({}) }; }
-        return origFetch(url, options);
-    };
-
-    // Abbrechen in der Rückfrage: nichts passiert
-    p.w.confirm = () => false;
-    click(p.w, del(a.name));
-    await sleep(50);
-    assert.equal(deletions.length, 0);
-    assert.equal(p.d.querySelectorAll('#charactersGrid [data-char]').length, 2);
-
-    // Bestätigen: DELETE, Karte weg, Figur auch aus dem geöffneten Team
-    let asked = '';
-    p.w.confirm = q => { asked = q; return true; };
-    click(p.w, del(a.name));
-    await sleep(50);
-    assert.match(asked, /Test/, 'Rückfrage nennt das Team');
-    assert.equal(deletions.length, 1);
-    assert.match(deletions[0], /builds\.php\?name=/);
-    assert.deepEqual([...p.d.querySelectorAll('#charactersGrid [data-char]')].map(x => x.dataset.char), [b.name]);
-    assert.equal(p.w.eval(`currentTeamMembers.some(m => m.character.name === ${JSON.stringify(a.name)})`), false);
-    assert.equal(p.w.eval(`savedTeams.Test.some(m => m.character.name === ${JSON.stringify(a.name)})`), false);
 });
