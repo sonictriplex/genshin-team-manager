@@ -626,3 +626,40 @@ test('Meine Figuren: neue Figur ohne Team anlegen und den Build ohne Team speich
     assert.equal(saves[1].body.constellation, 4);
     assert.equal(p.posted.some(x => x.url.endsWith('teams.php')), false, 'weiterhin kein Team gespeichert');
 });
+
+test('Meine Figuren: Figur löschen entfernt sie aus der Liste und aus den Teams (nach Rückfrage)', async () => {
+    const [a, b, c] = CHARACTERS;
+    const p = await loadPage({
+        transfer: {
+            builds: [a, b].map(x => ({ name: x.name, level: 90, constellation: 0, weapon: '', artifact_stats: {}, talents: {} })),
+            teams: [{ name: 'Test', members: [a.name, b.name, c.name] }],
+        },
+    });
+    await p.w.showAllCharacters();
+    const del = name => p.d.querySelector(`#charactersGrid [data-delete-char="${name}"]`);
+    const deletions = [];
+    const origFetch = p.w.fetch;
+    p.w.fetch = async (url, options = {}) => {
+        if (options.method === 'DELETE') { deletions.push(String(url)); return { ok: true, json: async () => ({}) }; }
+        return origFetch(url, options);
+    };
+
+    // Abbrechen in der Rückfrage: nichts passiert
+    p.w.confirm = () => false;
+    click(p.w, del(a.name));
+    await sleep(50);
+    assert.equal(deletions.length, 0);
+    assert.equal(p.d.querySelectorAll('#charactersGrid [data-char]').length, 2);
+
+    // Bestätigen: DELETE, Karte weg, Figur auch aus dem geöffneten Team
+    let asked = '';
+    p.w.confirm = q => { asked = q; return true; };
+    click(p.w, del(a.name));
+    await sleep(50);
+    assert.match(asked, /Test/, 'Rückfrage nennt das Team');
+    assert.equal(deletions.length, 1);
+    assert.match(deletions[0], /builds\.php\?name=/);
+    assert.deepEqual([...p.d.querySelectorAll('#charactersGrid [data-char]')].map(x => x.dataset.char), [b.name]);
+    assert.equal(p.w.eval(`currentTeamMembers.some(m => m.character.name === ${JSON.stringify(a.name)})`), false);
+    assert.equal(p.w.eval(`savedTeams.Test.some(m => m.character.name === ${JSON.stringify(a.name)})`), false);
+});

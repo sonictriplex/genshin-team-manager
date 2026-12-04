@@ -450,10 +450,13 @@
 
             const charGrid = document.getElementById('charactersGrid');
             charGrid.addEventListener('click', e => {
+                const del = e.target.closest('[data-delete-char]');
+                if (del) { e.stopPropagation(); deleteCharacter(del.dataset.deleteChar); return; }
                 const card = e.target.closest('[data-char]');
                 if (card) openCharacterDetail(card.dataset.char);
             });
             charGrid.addEventListener('keydown', e => {
+                if (e.target.closest('[data-delete-char]')) return;   // Enter auf dem Löschknopf löst nur den Knopf aus
                 const card = e.target.closest('[data-char]');
                 if (card && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); openCharacterDetail(card.dataset.char); }
             });
@@ -1014,6 +1017,29 @@
             openCharacterDetail(charName);
         }
 
+        // Löscht eine Figur samt Build; sie verschwindet auch aus allen Teams (nach Rückfrage)
+        async function deleteCharacter(name) {
+            const entry = allCharactersData.find(x => x.character.name === name);
+            if (!entry) return;
+            let question = `Figur „${name}“ mit ihrem Build endgültig löschen?`;
+            if (entry.teams.length) {
+                question += `\n\nSie wird auch aus diesen Teams entfernt:\n${entry.teams.map(t => '• ' + t).join('\n')}`;
+            }
+            if (!confirm(question)) return;
+            try {
+                const res = await fetch(`${API_BASE}/builds.php?name=${encodeURIComponent(name)}`, { method: 'DELETE' });
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
+            } catch (e) {
+                console.warn('Figur konnte nicht gelöscht werden:', e);
+                return alert('Die Figur konnte nicht gelöscht werden.');
+            }
+            allCharactersData = allCharactersData.filter(x => x.character.name !== name);
+            const without = members => (members || []).filter(m => !(m.character && m.character.name === name));
+            Object.keys(savedTeams || {}).forEach(t => { savedTeams[t] = without(savedTeams[t]); });
+            currentTeamMembers = without(currentTeamMembers);
+            renderAllCharacters();
+        }
+
         // Speichert nur den Build der geöffneten Figur (ohne Team); Builds gelten pro Nutzer und Figur
         async function saveActiveBuild() {
             if (activeDetailIndex < 0 || !currentTeamMembers[activeDetailIndex]) return;
@@ -1096,7 +1122,13 @@
                         <span class="absolute top-1 left-1.5 text-xs font-bold text-white" style="text-shadow: 0 1px 3px rgba(0,0,0,0.9)">Lvl ${escapeHtml(String(b.level || 90))}</span>
                         <span class="absolute top-1 right-1.5 text-xs font-bold text-gold" style="text-shadow: 0 1px 3px rgba(0,0,0,0.9)">C${escapeHtml(String(b.constellation || 0))}</span>
                     </div>
-                    <div class="genshin-title font-bold text-gold truncate mt-2" title="${escapeHtml(c.name)}">${escapeHtml(c.name)}</div>
+                    <div class="flex items-center justify-between gap-1 mt-2">
+                        <div class="genshin-title font-bold text-gold truncate" title="${escapeHtml(c.name)}">${escapeHtml(c.name)}</div>
+                        <button type="button" data-delete-char="${escapeHtml(c.name)}" title="Figur löschen" aria-label="Figur löschen"
+                            class="flex-shrink-0 w-6 h-6 flex items-center justify-center bg-danger/80 hover:bg-danger text-white rounded transition-colors">
+                            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M9 3h6l1 2h4v2H4V5h4l1-2Zm-3 6h12l-1 12H7L6 9Z"/></svg>
+                        </button>
+                    </div>
                     <div class="text-xs text-gray-300 truncate" title="${escapeHtml(b.weapon || '')}">${escapeHtml(b.weapon || '— keine Waffe —')}${b.weapon ? ` · V${escapeHtml(String(b.refinement || 1))}` : ''}</div>
                     <div class="text-xs text-gray-300 truncate">Talente ${escapeHtml(String(t.attack || 1))}/${escapeHtml(String(t.skill || 1))}/${escapeHtml(String(t.burst || 1))}</div>
                     <div class="text-[11px] text-gray-400 truncate mt-1" title="${escapeHtml(teamText)}">${escapeHtml(teamText)}</div>
