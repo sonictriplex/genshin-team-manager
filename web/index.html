@@ -132,6 +132,7 @@
         <!-- ÜBERSICHT ALLER FIGUREN (Menü "Meine Figuren") -->
         <div id="charactersView" class="hidden w-full max-w-7xl">
             <div class="flex flex-wrap items-center gap-2 bg-cardBg/80 backdrop-blur-md p-3 rounded-xl border border-[#2d293e]/60 shadow-2xl mb-4">
+                <span id="charsCount" class="text-xs text-gray-300 whitespace-nowrap"></span>
                 <input type="text" id="charsSearch" placeholder="Suchen …" aria-label="Figuren suchen" oninput="renderAllCharacters()"
                     class="bg-inputBg text-white px-3 py-1.5 rounded-md border border-[#332d47] text-sm focus:border-accent outline-none flex-1 min-w-[8rem]">
                 <select id="charsElement" onchange="renderAllCharacters()" aria-label="Element filtern"
@@ -146,8 +147,7 @@
                     <option value="rarity">Seltenheit</option>
                 </select>
                 <button type="button" id="charsAddBtn" onclick="openCharModalForCollection()" title="Fügt der Sammlung eine neue Figur hinzu, auch ohne Team"
-                    class="whitespace-nowrap bg-accent hover:bg-accentHover text-darkBg font-bold text-sm px-4 py-1.5 rounded-md transition-colors shadow-md disabled:opacity-50">+ Figur hinzufügen</button>
-                <span id="charsCount" class="text-xs text-gray-300 ml-auto"></span>
+                    class="ml-auto whitespace-nowrap bg-accent hover:bg-accentHover text-darkBg font-bold text-sm px-4 py-1.5 rounded-md transition-colors shadow-md disabled:opacity-50">+ Figur hinzufügen</button>
             </div>
             <div id="charactersGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3"></div>
         </div>
