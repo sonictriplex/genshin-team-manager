@@ -596,3 +596,33 @@ test('Meine Figuren: Klick auf eine Figur öffnet ihre Detailseite (im Team, son
     assert.equal(p.w.eval('currentTeamMembers.length'), 1);
     assert.equal(p.w.eval('currentTeamMembers[0].saved.level'), 80);
 });
+
+test('Meine Figuren: neue Figur ohne Team anlegen und den Build ohne Team speichern', async () => {
+    const [a] = CHARACTERS;
+    const p = await loadPage({ openTeam: false });
+    await p.w.showAllCharacters();
+    assert.equal(p.d.querySelectorAll('#charactersGrid [data-char]').length, 0, 'noch keine Figuren');
+    assert.equal(p.d.getElementById('charsAddBtn').disabled, false);
+
+    // "+ Figur hinzufügen": Auswahl, Anlegen über builds.php, danach steht die Detailseite
+    click(p.w, p.d.getElementById('charsAddBtn'));
+    assert.equal(p.d.getElementById('charModal').classList.contains('hidden'), false, 'Auswahl offen');
+    click(p.w, p.d.querySelector(`#charTableBody tr[data-name="${a.name}"]`));
+    await sleep(100);
+    const created = p.posted.find(x => x.url.endsWith('builds.php'));
+    assert.ok(created, 'builds.php aufgerufen');
+    assert.equal(created.body.name, a.name);
+    assert.equal(p.d.getElementById('charModal').classList.contains('hidden'), true, 'Auswahl geschlossen');
+    assert.equal(p.d.getElementById('detailView').classList.contains('hidden'), false, 'Detailseite offen');
+    assert.equal(p.w.eval('currentTeamMembers[activeDetailIndex].character.name'), a.name);
+    assert.equal(p.posted.some(x => x.url.endsWith('teams.php')), false, 'kein Team gespeichert');
+
+    // "Build speichern" schickt den geänderten Build an builds.php
+    p.w.updateSavedProp(0, 'constellation', 4);
+    await p.w.saveActiveBuild();
+    const saves = p.posted.filter(x => x.url.endsWith('builds.php'));
+    assert.equal(saves.length, 2);
+    assert.equal(saves[1].body.name, a.name);
+    assert.equal(saves[1].body.constellation, 4);
+    assert.equal(p.posted.some(x => x.url.endsWith('teams.php')), false, 'weiterhin kein Team gespeichert');
+});

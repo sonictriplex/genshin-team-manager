@@ -5,6 +5,7 @@ Die Android-App wird nicht als fertige APK verteilt, sondern bei Bedarf selbst g
 ## Web 1.10.0 (04.12.2026)
 - Neue Seite „Meine Figuren“ im Benutzermenü (unter „Neues Team“): zeigt alle Figuren mit gespeichertem Build, auch solche, die in keinem Team stehen. Jede Karte zeigt Icon (Rahmen nach Seltenheit, Hintergrund nach Element), Level, Sternbild, Waffe mit Veredelung, Talente und die Teams der Figur. Suche, Elementfilter und Sortierung (Name, Level, Sternbild, Seltenheit) sind dabei. Die Daten kommen aus dem bestehenden `transfer.php`, am Server ändert sich nichts
 - Ein Klick auf eine Figur öffnet ihre Detailseite: im geöffneten Team, sonst im ersten Team mit dieser Figur, sonst in einem neuen Team („Neues Team“), das mit „Speichern“ gesichert wird
+- „+ Figur hinzufügen“ auf der Seite „Meine Figuren“: eine neue Figur lässt sich auch ohne Team anlegen (Standard-Build, danach öffnet sich ihre Detailseite). Die Detailseite hat dazu den Knopf „Build speichern“, der nur den Build sichert, ohne ein Team zu speichern. Neuer Endpunkt `builds.php` (POST); `teams.php` und `builds.php` teilen sich die Speicherfunktion `save_user_character()` in `helpers.php`. Auf dem Server kommt dadurch eine neue Datei dazu
 
 ## Android 1.10.0 (04.12.2026)
 - Nur die Versionsnummer (versionCode 24)

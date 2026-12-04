@@ -145,6 +145,8 @@
                     <option value="constellation">Sternbild</option>
                     <option value="rarity">Seltenheit</option>
                 </select>
+                <button type="button" id="charsAddBtn" onclick="openCharModalForCollection()" title="Fügt der Sammlung eine neue Figur hinzu, auch ohne Team"
+                    class="whitespace-nowrap bg-accent hover:bg-accentHover text-darkBg font-bold text-sm px-4 py-1.5 rounded-md transition-colors shadow-md disabled:opacity-50">+ Figur hinzufügen</button>
                 <span id="charsCount" class="text-xs text-gray-300 ml-auto"></span>
             </div>
             <div id="charactersGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3"></div>
@@ -163,7 +165,11 @@
 
             <div id="detailPanelBox" class="flex-1 w-full bg-panelBg/85 backdrop-blur-md border border-[#332d47] rounded-xl p-5 flex flex-col justify-between shadow-2xl transition-colors duration-300 min-h-[650px]">
                 <div class="flex flex-col flex-1">
-                    <h2 id="detailPanelTitle" class="font-genshin text-accent font-bold text-base mb-4">Artefakt-Einzelwerte, Level & Substats</h2>
+                    <div class="flex items-start justify-between gap-3 mb-4">
+                        <h2 id="detailPanelTitle" class="font-genshin text-accent font-bold text-base">Artefakt-Einzelwerte, Level & Substats</h2>
+                        <button type="button" onclick="saveActiveBuild()" title="Speichert den Build dieser Figur, ohne ein Team zu speichern"
+                            class="flex-shrink-0 whitespace-nowrap bg-accent hover:bg-accentHover text-darkBg font-bold text-xs px-3 py-1.5 rounded-md transition-colors shadow-md">Build speichern</button>
+                    </div>
                     <!-- 5 Artefakt-Slots; die Buttons stehen in der freien Zelle neben der Krone (siehe renderArtifactPanel) -->
                     <div id="artifactSlotsGrid" class="grid grid-cols-1 xl:grid-cols-2 xl:grid-rows-3 gap-4 flex-1"></div>
                 </div>
@@ -953,6 +959,7 @@
 
             const grid = document.getElementById('charactersGrid');
             grid.innerHTML = '<p class="col-span-full text-center text-gray-300">Lade Figuren …</p>';
+            document.getElementById('charsAddBtn').disabled = true;
             try {
                 const res = await fetch(`${API_BASE}/transfer.php`);
                 if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -975,7 +982,61 @@
             elementSelect.innerHTML = '<option value="">Alle Elemente</option>' +
                 elements.map(el => `<option value="${escapeHtml(el)}">${escapeHtml(el)}</option>`).join('');
             elementSelect.value = elements.includes(current) ? current : '';
+            document.getElementById('charsAddBtn').disabled = false;
             renderAllCharacters();
+        }
+
+        // Legt eine neue Figur mit Standard-Build an (ohne Team) und öffnet ihre Detailseite
+        async function addCharacterToCollection(charName) {
+            closeCharModal();
+            if (allCharactersData.some(x => x.character.name === charName)) {
+                alert(`${charName} ist schon in deiner Sammlung.`);
+                return openCharacterDetail(charName);
+            }
+            try {
+                const res = await fetch(`${API_BASE}/builds.php`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ name: charName, level: 90, constellation: 0, artifact_stats: {} })
+                });
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
+            } catch (e) {
+                console.warn('Figur konnte nicht angelegt werden:', e);
+                return alert('Die Figur konnte nicht angelegt werden.');
+            }
+            await showAllCharacters();
+            if (!allCharactersData.some(x => x.character.name === charName)) {
+                // Der Server hat sie noch nicht geliefert: lokal mit dem Standard-Build ergänzen
+                const character = availableCharacters.find(c => c.name === charName) || { name: charName };
+                allCharactersData.push({ character, build: { name: charName, level: 90, constellation: 0, artifact_stats: {} }, teams: [] });
+                renderAllCharacters();
+            }
+            openCharacterDetail(charName);
+        }
+
+        // Speichert nur den Build der geöffneten Figur (ohne Team); Builds gelten pro Nutzer und Figur
+        async function saveActiveBuild() {
+            if (activeDetailIndex < 0 || !currentTeamMembers[activeDetailIndex]) return;
+            syncActiveDetailStats();
+            normalizeMember(activeDetailIndex);
+            const member = currentTeamMembers[activeDetailIndex];
+            const name = member.character.name;
+            try {
+                const res = await fetch(`${API_BASE}/builds.php`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ name, ...(member.saved || {}) })
+                });
+                const data = await res.json();
+                if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+                // Kopien dieser Figur in anderen geladenen Teams auf den neuen Stand bringen
+                Object.values(savedTeams || {}).forEach(members => (members || []).forEach(m => {
+                    if (m.character && m.character.name === name) m.saved = JSON.parse(JSON.stringify(member.saved));
+                }));
+                alert(data.message || 'Build gespeichert.');
+            } catch (e) {
+                alert('Fehler beim Speichern: ' + e.message);
+            }
         }
 
         // Öffnet die Detailseite einer Figur: im aktuellen Team, sonst im ersten Team mit ihr, sonst in einem neuen Team
@@ -1761,6 +1822,14 @@
 
         function closeCharModal() {
             document.getElementById('charModal').classList.add('hidden');
+            charPickerForCollection = false;
+        }
+
+        // Auswahl einer Figur für "Meine Figuren" (statt für das aktuelle Team)
+        let charPickerForCollection = false;
+        function openCharModalForCollection() {
+            openCharModal();
+            charPickerForCollection = true;
         }
 
         function filterCharacters() {
@@ -1791,6 +1860,7 @@
         }
 
         function selectCharacter(charName) {
+            if (charPickerForCollection) return addCharacterToCollection(charName);
             const charObj = availableCharacters.find(c => c.name === charName);
             if (!charObj || currentTeamMembers.length >= 4) return;
 
