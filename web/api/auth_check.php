@@ -29,8 +29,11 @@ if ($GLOBALS['auth_token'] === '' && session_status() === PHP_SESSION_NONE) {
     $isHttps = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
     || (($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https');
 
+    // Session 28 Tage gültig: Cookie und serverseitige Sitzungsdaten (sonst räumt PHP sie nach ca. 24 Minuten weg)
+    $sessionLifetime = 86400 * 28;
+    ini_set('session.gc_maxlifetime', (string)$sessionLifetime);
     session_set_cookie_params([
-        'lifetime' => 86400 * 7, // Session 7 Tage gültig
+        'lifetime' => $sessionLifetime,
         'path'     => '/',
         'secure'   => $isHttps,
         'httponly' => true,
