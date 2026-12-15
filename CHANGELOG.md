@@ -2,6 +2,11 @@
 
 Die Android-App wird nicht als fertige APK verteilt, sondern bei Bedarf selbst gebaut (siehe [android/README.md](android/README.md)); die Web-Version läuft per `deploy/deploy.sh` auf dem Server, der Desktop direkt aus dem Repo. Dieser Verlauf fasst die wichtigsten Änderungen zusammen. Mit 1.6.0 und wieder ab 1.9.1 haben Web, Android und Desktop dieselbe Versionsnummer (dazwischen liefen sie getrennt; der „Über“-Dialog war bereits in den ersten 1.6.0-Ständen enthalten und ist hier unter 1.6.1 beschrieben); frühere Web-Versionen (1.0.0–1.4.0) sind rückwirkend aus dem Git-Verlauf vergeben.
 
+## 1.9.2 (15.12.2026)
+- Web: Die Hauptwerte der Artefakt-Slots werden automatisch berechnet. Ändert man Hauptwert, Level (0–20 bei 5★, 0–16 bei 4★) oder Seltenheit, trägt die Detailansicht den Wert linear zwischen Start- und Endwert nach den Genshin-Standardwerten ein (Komma als Dezimaltrenner, ohne Nachkommastelle bei LP/ANG (Fix) und Elementarkunde, sonst eine). Das Wertfeld bleibt von Hand änderbar, etwa für Rundungsabweichungen im Spiel
+- Web: Neue Artefakt-Slots starten mit Level 0 (statt 20)
+- Android, Desktop: Nur die Versionsnummer
+
 ## 1.9.1 (14.11.2026)
 Ab dieser Version tragen Web, Android und Desktop wieder dieselbe Versionsnummer.
 - Die Teil-Auswahl der Artefakt-Slots zeigt zu jedem Teil sein Icon (Blume, Feder, Sanduhr, Kelch, Krone). Die Bilder liegen unter `shared/assets/images/artifacts/` (96 × 96 px, Quelle: Enka-UI-Bilder) und heißen wie der Teilname nach der üblichen Namensregel (z. B. `blume_eines_abenteurers.png`). Fehlt ein Bild, bleibt der Platz leer

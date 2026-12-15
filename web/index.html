@@ -196,7 +196,7 @@
             <img src="/assets/images/ui/paimon.png" alt="" width="72" height="72" class="mx-auto mb-3">
             <h2 id="aboutTitle" class="genshin-title text-lg font-bold text-accent mb-1">Genshin Impact Team & Build Manager</h2>
             <!-- Bei jeder Änderung zusammen mit CHANGELOG.md hochzählen (ein Test vergleicht beide) -->
-            <div id="webVersion" class="text-sm text-gray-200 mb-3">Web-Version 1.9.1</div>
+            <div id="webVersion" class="text-sm text-gray-200 mb-3">Web-Version 1.9.2</div>
             <p class="text-sm text-gray-300 mb-3">Teams aus bis zu vier Charakteren und die Builds deiner Charaktere verwalten, abgeglichen mit der Android-App.</p>
             <p class="text-[11px] text-gray-400 mb-4">Inoffizielles Fanprojekt, nicht mit HoYoverse verbunden. Genshin Impact sowie zugehörige Namen und Bilder sind Eigentum von HoYoverse.</p>
             <a id="aboutLogoLink" href="https://www.media-matrix.de" target="_blank" rel="noopener noreferrer" title="www.media-matrix.de" class="inline-block mb-4 opacity-90 hover:opacity-100 transition-opacity">
@@ -726,7 +726,7 @@
             const stats = ensureArtifactStats(index);
             let slot = stats[slotName];
             if (!slot || typeof slot !== 'object' || Array.isArray(slot)) {
-                slot = { level: 20, rarity: "5★" };
+                slot = { level: 0, rarity: "5★" };
                 stats[slotName] = slot;
             }
             if (slot.main_stat) slot.main_stat = currentStatName(slot.main_stat);
@@ -1394,8 +1394,8 @@
                         <span class="font-bold text-gray-200">${slot.name}</span>
                         <div class="flex items-center gap-1">
                             <span class="text-gray-400">Lvl:</span>
-                            <input type="number" min="0" max="20" value="${escapeHtml(sData.level !== undefined ? sData.level : 20)}" id="art_lvl_${slot.name}" onchange="updateArtProp('${slot.name}', 'level', this.value)" class="w-10 bg-inputBg text-accent border border-[#332d47] rounded text-center font-bold">
-                            <select id="art_rarity_${slot.name}" onchange="updateArtProp('${slot.name}', 'rarity', this.value)" class="bg-inputBg text-white border border-[#332d47] rounded">
+                            <input type="number" min="0" max="${sData.rarity === '4★' ? 16 : 20}" value="${escapeHtml(sData.level !== undefined ? sData.level : 0)}" id="art_lvl_${slot.name}" onchange="recalcArtMainValue('${slot.name}', 'level')" class="w-10 bg-inputBg text-accent border border-[#332d47] rounded text-center font-bold">
+                            <select id="art_rarity_${slot.name}" onchange="recalcArtMainValue('${slot.name}', 'rarity')" class="bg-inputBg text-white border border-[#332d47] rounded">
                                 <option ${sData.rarity === '5★' ? 'selected':''}>5★</option>
                                 <option ${sData.rarity === '4★' ? 'selected':''}>4★</option>
                             </select>
@@ -1405,7 +1405,7 @@
                     ${artifactPieceSelectHTML(slot.name, typeof sData.piece === 'string' ? sData.piece : '')}
 
                     <div class="flex gap-2 mb-2">
-                        <select id="art_main_${slot.name}" onchange="updateArtProp('${slot.name}', 'main_stat', this.value)" class="flex-1 bg-inputBg text-white border border-[#332d47] rounded px-1 py-0.5">
+                        <select id="art_main_${slot.name}" onchange="recalcArtMainValue('${slot.name}', 'main_stat')" class="flex-1 bg-inputBg text-white border border-[#332d47] rounded px-1 py-0.5">
                             ${slot.mains.map(m => `<option ${currentStatName(sData.main_stat) === m ? 'selected':''}>${m}</option>`).join('')}
                         </select>
                         <input type="text" placeholder="Wert" id="art_mainval_${slot.name}" value="${escapeHtml(sData.main_value || '')}" onchange="updateArtProp('${slot.name}', 'main_value', this.value)" class="w-16 bg-inputBg text-white border border-[#332d47] rounded px-1 text-center">
@@ -1457,6 +1457,54 @@
             }
             item.saved = { ...(item.saved || {}), artifact_stats: JSON.parse(JSON.stringify(stats)) };
             renderArtifactPanel(item);
+        }
+
+        // Hauptwerte (Lvl 0 → Maximal-Level) nach Genshin-Standardwerten: [5★ Start, 5★ Ende, 4★ Start, 4★ Ende]
+        const MAIN_STAT_RANGES = {
+            "LP (Fix)": [717, 4780, 645, 3571],
+            "ANG (Fix)": [47, 311, 42, 232],
+            "LP%": [7.0, 46.6, 6.3, 34.8],
+            "ANG%": [7.0, 46.6, 6.3, 34.8],
+            "VTD%": [8.7, 58.3, 7.9, 43.5],
+            "Aufladerate": [7.8, 51.8, 7.0, 38.7],
+            "Elementarkunde": [28, 187, 25, 139],
+            "KT%": [4.7, 31.1, 4.2, 23.2],
+            "KSCH%": [9.3, 62.2, 8.4, 46.4],
+            "Heilungsbonus%": [5.4, 35.9, 4.8, 26.8],
+            "Physischer SCH-Bonus%": [8.7, 58.3, 7.9, 43.5]
+        };
+        // Alle Elementar-SCH-Boni haben dieselben Werte wie ANG%/LP%
+        const ELEMENT_DMG_RANGE = [7.0, 46.6, 6.3, 34.8];
+        const MAIN_MAX_LEVEL = { "5★": 20, "4★": 16 };
+
+        // Hauptwert als Text (Komma, ganze Zahl bei Fix-Werten/Elementarkunde, sonst eine Nachkommastelle); "" wenn unbekannt
+        function calcMainValue(stat, rarity, level) {
+            const maxLevel = MAIN_MAX_LEVEL[rarity];
+            const range = MAIN_STAT_RANGES[stat] || (/SCH-Bonus%$/.test(stat) ? ELEMENT_DMG_RANGE : null);
+            if (!maxLevel || !range) return "";
+            const off = rarity === "4★" ? 2 : 0;
+            const lvl = Math.min(Math.max(level, 0), maxLevel);
+            const v = range[off] + (range[off + 1] - range[off]) * lvl / maxLevel;
+            const whole = /\(Fix\)$/.test(stat) || stat === "Elementarkunde";
+            return v.toFixed(whole ? 0 : 1).replace('.', ',');
+        }
+
+        // Level, Seltenheit oder Hauptwert geändert: Grenzen anpassen und den Wert neu berechnen (das Feld bleibt danach von Hand änderbar)
+        function recalcArtMainValue(slotName) {
+            const lvlInput = document.getElementById(`art_lvl_${slotName}`);
+            const rarity = document.getElementById(`art_rarity_${slotName}`).value;
+            const stat = document.getElementById(`art_main_${slotName}`).value;
+            const maxLevel = MAIN_MAX_LEVEL[rarity] || 20;
+            lvlInput.max = maxLevel;
+            const level = Math.min(Math.max(parseInt(lvlInput.value) || 0, 0), maxLevel);
+            lvlInput.value = level;
+            const valInput = document.getElementById(`art_mainval_${slotName}`);
+            const text = calcMainValue(stat, rarity, level);
+            if (text) valInput.value = text;
+            updateArtProp(slotName, 'level', level);
+            updateArtProp(slotName, 'rarity', rarity);
+            updateArtProp(slotName, 'main_stat', stat);
+            updateArtProp(slotName, 'main_value', valInput.value);
         }
 
         function updateArtProp(slotName, prop, val) {

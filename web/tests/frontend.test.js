@@ -418,7 +418,7 @@ test('Über-Dialog: Menüpunkt öffnet ihn mit Logo, Escape und Schließen schli
 
 test('Die Web-Version im Über-Dialog stimmt mit dem obersten Web-Eintrag im Changelog überein', async () => {
     const changelog = fs.readFileSync(path.join(ROOT, 'CHANGELOG.md'), 'utf8');
-    const expected = changelog.match(/^## Web (\d+\.\d+\.\d+)/m)[1];
+    const expected = changelog.match(/^## (?:Web )?(\d+\.\d+\.\d+)/m)[1];
     const p = await loadPage();
     assert.equal(p.d.getElementById('webVersion').textContent.trim(), `Web-Version ${expected}`);
 });
