@@ -32,6 +32,13 @@ if ($GLOBALS['auth_token'] === '' && session_status() === PHP_SESSION_NONE) {
     // Session 28 Tage gültig: Cookie und serverseitige Sitzungsdaten (sonst räumt PHP sie nach ca. 24 Minuten weg)
     $sessionLifetime = 86400 * 28;
     ini_set('session.gc_maxlifetime', (string)$sessionLifetime);
+    // Eigener Sitzungsordner neben dem Web-Ordner (nicht öffentlich erreichbar): Auf dem Server teilen sich viele
+    // Seiten /tmp, und deren PHP löscht dort Sitzungsdateien nach 24 Minuten. Der Ordner muss einmalig angelegt
+    // werden (Rechte 700); fehlt er, bleibt es beim Standard (z. B. lokal).
+    $sessionDir = dirname(__DIR__, 2) . '/genshin-sessions';
+    if (is_dir($sessionDir) && is_writable($sessionDir)) {
+        session_save_path($sessionDir);
+    }
     session_set_cookie_params([
         'lifetime' => $sessionLifetime,
         'path'     => '/',
