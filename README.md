@@ -151,7 +151,7 @@ Die **Region** kommt aus [genshin-db](https://github.com/theBowja/genshin-db); f
 
 ## Versionen
 
-Web, Android und Desktop tragen dieselbe Versionsnummer (zwischenzeitlich liefen sie getrennt). Aktuell ist überall **1.9.2** (neu: automatische Berechnung der Artefakt-Hauptwerte). Die Version steht jeweils im „Über“-Dialog (Web: Benutzermenü → Über; Android: Menü ⋮ → Über; Desktop: Hilfe → Über…) und an diesen Stellen im Code, die bei jeder Version zusammen mit dem [CHANGELOG.md](CHANGELOG.md) hochgezählt werden:
+Web, Android und Desktop tragen dieselbe Versionsnummer (zwischenzeitlich liefen sie getrennt). Aktuell ist überall **1.9.2** (neu: automatische Berechnung der Artefakt-Hauptwerte in Web und Desktop). Die Version steht jeweils im „Über“-Dialog (Web: Benutzermenü → Über; Android: Menü ⋮ → Über; Desktop: Hilfe → Über…) und an diesen Stellen im Code, die bei jeder Version zusammen mit dem [CHANGELOG.md](CHANGELOG.md) hochgezählt werden:
 
 | Client | Stelle |
 |---|---|

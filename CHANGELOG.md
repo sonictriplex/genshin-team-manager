@@ -5,7 +5,8 @@ Die Android-App wird nicht als fertige APK verteilt, sondern bei Bedarf selbst g
 ## 1.9.2 (15.12.2026)
 - Web: Die Hauptwerte der Artefakt-Slots werden automatisch berechnet. Ändert man Hauptwert, Level (0–20 bei 5★, 0–16 bei 4★) oder Seltenheit, trägt die Detailansicht den Wert linear zwischen Start- und Endwert nach den Genshin-Standardwerten ein (Komma als Dezimaltrenner, ohne Nachkommastelle bei LP/ANG (Fix) und Elementarkunde, sonst eine). Das Wertfeld bleibt von Hand änderbar, etwa für Rundungsabweichungen im Spiel
 - Web: Neue Artefakt-Slots starten mit Level 0 (statt 20)
-- Android, Desktop: Nur die Versionsnummer
+- Desktop: Dieselbe automatische Berechnung der Hauptwerte in den Artefakt-Slots; neue Slots starten mit Level 0. Die Seltenheit 3★ entfällt (nur noch 5★ und 4★)
+- Android: Nur die Versionsnummer
 
 ## 1.9.1 (14.11.2026)
 Ab dieser Version tragen Web, Android und Desktop wieder dieselbe Versionsnummer.

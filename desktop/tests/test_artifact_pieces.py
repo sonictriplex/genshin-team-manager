@@ -45,6 +45,31 @@ class ArtifactPiecesTest(unittest.TestCase):
         self.addCleanup(panel.deleteLater)
         return card, panel
 
+    def test_hauptwert_wird_berechnet(self):
+        _, panel = self.panel()
+        w = panel.slots["Blume"]
+        self.assertEqual((w.level.value(), w.main.currentText(), w.main_val.text()), (0, "LP (Fix)", ""))
+        w.level.setValue(20)
+        self.assertEqual(w.main_val.text(), "4780")
+        w.level.setValue(0)
+        self.assertEqual(w.main_val.text(), "717")
+        w.rarity.setCurrentText("4★")
+        self.assertEqual(w.main_val.text(), "645")
+        w.level.setValue(16)
+        self.assertEqual(w.main_val.text(), "3571")
+        w.rarity.setCurrentText("5★")
+        self.assertEqual(w.level.maximum(), 20)
+        k = panel.slots["Krone"]
+        k.main.setCurrentText("KSCH%")
+        k.level.setValue(20)
+        self.assertEqual(k.main_val.text(), "62,2")
+        k.rarity.setCurrentText("4★")      # Level wird auf 16 geklemmt
+        self.assertEqual((k.level.value(), k.main_val.text()), (16, "46,4"))
+        k.main_val.setText("46,5")          # manuelle Korrektur bleibt beim Neuladen erhalten
+        _, panel2 = self.panel({"artifact_stats": panel.get_stats() | {"Krone": {**panel.get_stats()["Krone"]}}})
+        self.assertEqual(panel2.slots["Krone"].main_val.text(), "46,5")
+        self.assertEqual(panel.main_value_text("Pyro-SCH-Bonus%", "5★", 20), "46,6")
+
     def test_stammdaten_haben_teilnamen(self):
         with open(SEED_PATH, encoding="utf-8") as f:
             sets = json.load(f)["artifacts"]

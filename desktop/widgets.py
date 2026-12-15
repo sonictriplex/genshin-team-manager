@@ -771,7 +771,37 @@ class ArtifactPanel(QFrame):
     ]
     SUBSTATS = ["KT%", "KSCH%", "ANG%", "ANG (Fix)", "LP%", "LP (Fix)",
                 "VTD%", "VTD (Fix)", "Elementarkunde", "Aufladerate"]
-    RARITIES = ["5★", "4★", "3★"]
+    RARITIES = ["5★", "4★"]
+    MAX_LEVEL = {"5★": 20, "4★": 16}
+
+    # Hauptwerte: (Start bei Lvl 0, Ende bei Maximal-Level) je Seltenheit nach den Genshin-Standardwerten
+    _ELEMENT_DMG = {"5★": (7.0, 46.6), "4★": (6.3, 34.8)}
+    MAIN_STAT_RANGES = {
+        "LP (Fix)": {"5★": (717, 4780), "4★": (645, 3571)},
+        "ANG (Fix)": {"5★": (47, 311), "4★": (42, 232)},
+        "LP%": _ELEMENT_DMG,
+        "ANG%": _ELEMENT_DMG,
+        "VTD%": {"5★": (8.7, 58.3), "4★": (7.9, 43.5)},
+        "Aufladerate": {"5★": (7.8, 51.8), "4★": (7.0, 38.7)},
+        "Elementarkunde": {"5★": (28, 187), "4★": (25, 139)},
+        "KT%": {"5★": (4.7, 31.1), "4★": (4.2, 23.2)},
+        "KSCH%": {"5★": (9.3, 62.2), "4★": (8.4, 46.4)},
+        "Heilungsbonus%": {"5★": (5.4, 35.9), "4★": (4.8, 26.8)},
+        "Physischer SCH-Bonus%": {"5★": (8.7, 58.3), "4★": (7.9, 43.5)},
+    }
+
+    @classmethod
+    def main_value_text(cls, stat: str, rarity: str, level: int) -> str:
+        """Hauptwert linear zwischen Lvl 0 und Maximal-Level (Komma; 0 Nachkommastellen bei Fix-Werten und
+        Elementarkunde, sonst 1). Leer, wenn der Wert nicht bekannt ist."""
+        max_level = cls.MAX_LEVEL.get(rarity)
+        ranges = cls.MAIN_STAT_RANGES.get(stat) or (cls._ELEMENT_DMG if stat.endswith("SCH-Bonus%") else None)
+        if not max_level or not ranges or rarity not in ranges:
+            return ""
+        start, end = ranges[rarity]
+        value = start + (end - start) * min(max(level, 0), max_level) / max_level
+        whole = stat.endswith("(Fix)") or stat == "Elementarkunde"
+        return f"{value:.{0 if whole else 1}f}".replace(".", ",")
 
     # Standard-Hauptwert des Kelchs je Element des Charakters
     GOBLET_BY_ELEMENT = {
@@ -792,7 +822,7 @@ class ArtifactPanel(QFrame):
         """Die Werte, die ein unbearbeitetes Panel liefert (siehe set_stats({}) / get_stats())."""
         return {
             slot_name: {
-                "piece": "", "rarity": cls.RARITIES[0], "level": 20,
+                "piece": "", "rarity": cls.RARITIES[0], "level": 0,
                 "main_stat": cls.default_main_stat(slot_name, main_stats, element), "main_value": "",
                 "substats": [{"stat": "", "val": ""} for _ in range(4)],
             }
@@ -810,6 +840,7 @@ class ArtifactPanel(QFrame):
         self.card = card
         self.manager = manager
         self.slots: dict[str, ArtifactSlotWidgets] = {}
+        self._loading = False  # beim Laden gespeicherter Werte wird nichts neu berechnet
 
         layout = QVBoxLayout(self)
         layout.setContentsMargins(12, 12, 12, 12)
@@ -859,7 +890,7 @@ class ArtifactPanel(QFrame):
         title = QLabel(slot_name)
         title.setObjectName("slotTitle")
         level = QSpinBox()
-        level.setRange(0, 20)
+        level.setRange(0, self.MAX_LEVEL[self.RARITIES[0]])
         level.setPrefix("+")
         level.setFixedWidth(50)
         rarity = QComboBox()
@@ -919,7 +950,22 @@ class ArtifactPanel(QFrame):
         box_layout.addLayout(sub_grid)
 
         self.slots[slot_name] = ArtifactSlotWidgets(piece, rarity, level, main, main_val, subs)
+        # Level, Seltenheit oder Hauptwert geändert: Hauptwert neu berechnen (das Feld bleibt von Hand änderbar)
+        level.valueChanged.connect(lambda _v, n=slot_name: self._recalc_main_value(n))
+        rarity.currentIndexChanged.connect(lambda _i, n=slot_name: self._recalc_main_value(n))
+        main.currentIndexChanged.connect(lambda _i, n=slot_name: self._recalc_main_value(n))
         return box
+
+    def _recalc_main_value(self, slot_name: str):
+        w = self.slots[slot_name]
+        max_level = self.MAX_LEVEL.get(w.rarity.currentText(), 20)
+        if w.level.maximum() != max_level:
+            w.level.setMaximum(max_level)  # klemmt das Level bei Bedarf und löst valueChanged erneut aus
+        if self._loading:
+            return
+        text = self.main_value_text(w.main.currentText(), w.rarity.currentText(), w.level.value())
+        if text:
+            w.main_val.setText(text)
 
     @staticmethod
     def _value_input() -> QLineEdit:
@@ -976,6 +1022,13 @@ class ArtifactPanel(QFrame):
     def set_stats(self, stats: dict):
         """Überträgt gespeicherte Werte in die Felder; fehlende Werte werden auf Standard gesetzt."""
         stats = rename_legacy_stats(stats)
+        self._loading = True
+        try:
+            self._apply_stats(stats)
+        finally:
+            self._loading = False
+
+    def _apply_stats(self, stats: dict):
         pieces = {}
         for slot_name in self.slots:
             saved = stats.get(slot_name)
@@ -986,7 +1039,7 @@ class ArtifactPanel(QFrame):
             if not isinstance(saved, dict):
                 saved = {}
             select_value(w.rarity, saved.get("rarity", "5★"))
-            w.level.setValue(saved.get("level", 20))
+            w.level.setValue(saved.get("level", 0))
             main_stats = dict(self.SLOTS)[slot_name]
             select_value(w.main, saved.get("main_stat") or
                          self.default_main_stat(slot_name, main_stats, self.card.character.element))
