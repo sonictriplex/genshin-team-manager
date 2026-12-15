@@ -404,4 +404,18 @@ class RegistrationTest {
         assertTrue(e.message!!.contains("Konto wurde angelegt"))
         assertEquals(2, script.seen.size)
     }
+
+    @Test
+    fun `Hauptwert wird linear berechnet und das Level begrenzt`() {
+        assertEquals("717", BuildOptions.mainValueText("LP (Fix)", "5★", 0))
+        assertEquals("4780", BuildOptions.mainValueText("LP (Fix)", "5★", 20))
+        assertEquals("3571", BuildOptions.mainValueText("LP (Fix)", "4★", 16))
+        assertEquals("62,2", BuildOptions.mainValueText("KSCH%", "5★", 20))
+        assertEquals("46,6", BuildOptions.mainValueText("Pyro-SCH-Bonus%", "5★", 20))
+        assertEquals(null, BuildOptions.mainValueText("Unbekannt", "5★", 5))
+        val slot = ArtifactSlot(rarity = "4★", level = 20, mainStat = "KSCH%").recalculated()
+        assertEquals(16, slot.level)
+        assertEquals("46,4", slot.mainValue)
+        assertEquals(0, Build(name = "X").normalized().artifactStats.getValue("Blume").level)
+    }
 }

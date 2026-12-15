@@ -31,6 +31,7 @@ import de.sonictriplex.genshinteams.data.normalized
 import de.sonictriplex.genshinteams.data.bonusText
 import de.sonictriplex.genshinteams.data.passiveText
 import de.sonictriplex.genshinteams.data.pieceOptions
+import de.sonictriplex.genshinteams.data.recalculated
 import de.sonictriplex.genshinteams.data.withSlot
 import de.sonictriplex.genshinteams.data.withSubstat
 
@@ -124,13 +125,16 @@ fun EditBuildScreen(vm: AppViewModel, name: String, onDone: () -> Unit) {
                 Card(slotName) {
                     PiecePicker(slotName, slot.piece, build, vm) { v -> build = build.withSlot(slotName) { it.copy(piece = v) } }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                        IntField("Level", slot.level, 0..20, { v -> build = build.withSlot(slotName) { it.copy(level = v) } }, Modifier.weight(1f))
-                        Dropdown(slot.rarity, BuildOptions.RARITIES, { v -> build = build.withSlot(slotName) { it.copy(rarity = v) } }, Modifier.weight(1f))
+                        // key: bei Seltenheitswechsel zeigt das Feld das ggf. begrenzte Level neu an
+                        androidx.compose.runtime.key(slot.rarity, slot.level) {
+                            IntField("Level", slot.level, 0..(BuildOptions.ARTIFACT_MAX_LEVEL[slot.rarity] ?: 20), { v -> build = build.withSlot(slotName) { it.copy(level = v).recalculated() } }, Modifier.weight(1f))
+                        }
+                        Dropdown(slot.rarity, BuildOptions.RARITIES, { v -> build = build.withSlot(slotName) { it.copy(rarity = v).recalculated() } }, Modifier.weight(1f))
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                         Dropdown(
                             slot.mainStat, BuildOptions.MAIN_STATS.getValue(slotName),
-                            { v -> build = build.withSlot(slotName) { it.copy(mainStat = v) } }, Modifier.weight(2f),
+                            { v -> build = build.withSlot(slotName) { it.copy(mainStat = v).recalculated() } }, Modifier.weight(2f),
                         )
                         OutlinedTextField(
                             slot.mainValue, { v -> build = build.withSlot(slotName) { it.copy(mainValue = v) } },

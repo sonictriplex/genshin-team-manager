@@ -24,6 +24,39 @@ object BuildOptions {
         "Krone" to listOf("KT%", "KSCH%", "ANG%", "LP%", "VTD%", "Heilungsbonus%", "Elementarkunde"),
     )
 
+    /** Maximal-Level der Artefakte je Seltenheit. */
+    val ARTIFACT_MAX_LEVEL = mapOf("5★" to 20, "4★" to 16)
+
+    private val ELEMENT_DMG = mapOf("5★" to (7.0 to 46.6), "4★" to (6.3 to 34.8))
+
+    /** Hauptwerte: (Wert bei Lvl 0 bis Wert bei Maximal-Level) je Seltenheit nach den Genshin-Standardwerten. */
+    private val MAIN_STAT_RANGES: Map<String, Map<String, Pair<Double, Double>>> = mapOf(
+        "LP (Fix)" to mapOf("5★" to (717.0 to 4780.0), "4★" to (645.0 to 3571.0)),
+        "ANG (Fix)" to mapOf("5★" to (47.0 to 311.0), "4★" to (42.0 to 232.0)),
+        "LP%" to ELEMENT_DMG,
+        "ANG%" to ELEMENT_DMG,
+        "VTD%" to mapOf("5★" to (8.7 to 58.3), "4★" to (7.9 to 43.5)),
+        "Aufladerate" to mapOf("5★" to (7.8 to 51.8), "4★" to (7.0 to 38.7)),
+        "Elementarkunde" to mapOf("5★" to (28.0 to 187.0), "4★" to (25.0 to 139.0)),
+        "KT%" to mapOf("5★" to (4.7 to 31.1), "4★" to (4.2 to 23.2)),
+        "KSCH%" to mapOf("5★" to (9.3 to 62.2), "4★" to (8.4 to 46.4)),
+        "Heilungsbonus%" to mapOf("5★" to (5.4 to 35.9), "4★" to (4.8 to 26.8)),
+        "Physischer SCH-Bonus%" to mapOf("5★" to (8.7 to 58.3), "4★" to (7.9 to 43.5)),
+    )
+
+    /**
+     * Hauptwert linear zwischen Lvl 0 und Maximal-Level (Komma; 0 Nachkommastellen bei Fix-Werten und
+     * Elementarkunde, sonst 1), oder null, wenn der Wert nicht bekannt ist.
+     */
+    fun mainValueText(stat: String, rarity: String, level: Int): String? {
+        val maxLevel = ARTIFACT_MAX_LEVEL[rarity] ?: return null
+        val ranges = MAIN_STAT_RANGES[stat] ?: ELEMENT_DMG.takeIf { stat.endsWith("SCH-Bonus%") } ?: return null
+        val (start, end) = ranges[rarity] ?: return null
+        val value = start + (end - start) * level.coerceIn(0, maxLevel) / maxLevel
+        val whole = stat.endsWith("(Fix)") || stat == "Elementarkunde"
+        return java.lang.String.format(java.util.Locale.GERMANY, if (whole) "%.0f" else "%.1f", value)
+    }
+
     const val LEVEL_MAX = 90
     const val TALENT_MAX = 13
 }
@@ -40,7 +73,7 @@ fun Build.normalized(): Build = copy(
     artifact2 = if (isPlaceholder(artifact2)) "" else artifact2,
     artifactStats = ARTIFACT_SLOTS.associateWith { slotName ->
         val mains = BuildOptions.MAIN_STATS.getValue(slotName)
-        val slot = artifactStats[slotName] ?: ArtifactSlot(rarity = "5★", level = 20)
+        val slot = artifactStats[slotName] ?: ArtifactSlot(rarity = "5★", level = 0)
         slot.copy(
             rarity = slot.rarity.ifBlank { "5★" },
             mainStat = currentStatName(slot.mainStat).takeIf { it in mains } ?: mains.first(),
@@ -76,6 +109,17 @@ fun pieceOptions(artifacts: List<ArtifactSet>, slotName: String, buildSets: List
         set.pieces[slotName]?.takeIf { it.isNotBlank() }?.let { PieceOption(it, set.name, set.name in wanted) }
     }.distinctBy { it.name }
     return all.filter { it.inBuildSet } + all.filterNot { it.inBuildSet }.sortedBy { it.name.lowercase() }
+}
+
+/**
+ * Nach einer Änderung von Level, Seltenheit oder Hauptwert: Level auf das Maximum der Seltenheit begrenzen und
+ * den Hauptwert neu berechnen (das Wertfeld bleibt danach von Hand änderbar).
+ */
+fun ArtifactSlot.recalculated(): ArtifactSlot {
+    val maxLevel = BuildOptions.ARTIFACT_MAX_LEVEL[rarity] ?: return this
+    val lvl = level.coerceIn(0, maxLevel)
+    val text = BuildOptions.mainValueText(mainStat, rarity, lvl) ?: return copy(level = lvl)
+    return copy(level = lvl, mainValue = text)
 }
 
 fun Build.withSlot(slotName: String, change: (ArtifactSlot) -> ArtifactSlot): Build {
