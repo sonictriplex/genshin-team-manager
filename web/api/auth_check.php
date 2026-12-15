@@ -29,8 +29,8 @@ if ($GLOBALS['auth_token'] === '' && session_status() === PHP_SESSION_NONE) {
     $isHttps = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
     || (($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https');
 
-    // Session 28 Tage gültig: Cookie und serverseitige Sitzungsdaten (sonst räumt PHP sie nach ca. 24 Minuten weg)
-    $sessionLifetime = 86400 * 28;
+    // Session 7 Tage gültig: Cookie und serverseitige Sitzungsdaten (sonst räumt PHP sie nach ca. 24 Minuten weg)
+    $sessionLifetime = 86400 * 7;
     ini_set('session.gc_maxlifetime', (string)$sessionLifetime);
     // Eigener Sitzungsordner neben dem Web-Ordner (nicht öffentlich erreichbar): Auf dem Server teilen sich viele
     // Seiten /tmp, und deren PHP löscht dort Sitzungsdateien nach 24 Minuten. Der Ordner muss einmalig angelegt
