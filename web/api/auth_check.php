@@ -47,6 +47,18 @@ if ($GLOBALS['auth_token'] === '' && session_status() === PHP_SESSION_NONE) {
         'samesite' => 'Lax'
     ]);
     session_start();
+
+    // Gleitende Verlängerung: Jede Nutzung einer angemeldeten Sitzung setzt die Frist des Cookies neu
+    // (PHP schickt das Cookie sonst nur beim Anlegen der Sitzung; die Serverseite verlängert sich beim Zugriff selbst).
+    if (isset($_COOKIE[session_name()]) && !empty($_SESSION['user_id'])) {
+        setcookie(session_name(), session_id(), [
+            'expires'  => time() + $sessionLifetime,
+            'path'     => '/',
+            'secure'   => $isHttps,
+            'httponly' => true,
+            'samesite' => 'Lax'
+        ]);
+    }
 }
 
 /**
