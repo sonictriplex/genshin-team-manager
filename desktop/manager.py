@@ -164,14 +164,14 @@ class GenshinManager:
             fill_weapon_passives(conn, self.seed_path)
 
     def seed_if_empty(self):
-        """Spielt die Stammdaten aus der JSON-Datei ein, wenn die Datenbank noch keine hat."""
+        """Spielt fehlende Stammdaten aus der JSON-Datei ein (leere Datenbank oder neue Charaktere/Waffen)."""
         if not self.seed_path:
             return
         try:
             with self.get_connection() as conn:
-                if is_seeded(conn):
-                    return
                 if not os.path.exists(self.seed_path):
+                    if is_seeded(conn):
+                        return
                     raise DatabaseError(
                         f"Die Datenbank enthält keine Stammdaten und die Datei {self.seed_path} fehlt."
                     )
